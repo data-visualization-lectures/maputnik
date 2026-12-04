@@ -137,6 +137,8 @@ type AppState = {
 class AppInternal extends React.Component<WithTranslation, AppState> {
   revisionStore: RevisionStore;
   styleStore: IStyleStore | null = null;
+  // True once the style was changed by anything other than the initial load
+  styleEdited = false;
   layerWatcher: LayerWatcher;
   layoutRef = React.createRef<AppLayoutHandle>();
 
@@ -317,7 +319,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async componentDidMount() {
-    this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts));
+    this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts), {
+      onStoreCreated: (styleStore) => { this.styleStore = styleStore; },
+      isStyleEdited: () => this.styleEdited,
+    });
     window.addEventListener("keydown", this.handleKeyPress);
   }
 
@@ -374,6 +379,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       initialLoad: false,
       ...opts,
     };
+
+    if (!opts.initialLoad && opts.save) {
+      this.styleEdited = true;
+    }
 
     // For the style object, find the urls that has "{key}" and insert the correct API keys
     // Without this, going from e.g. MapTiler to OpenLayers and back will lose the maptlier key.
