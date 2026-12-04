@@ -40,6 +40,7 @@
 - Fix purging stored styles skipping entries and removing the panel layout preference
 - Keep focus on the control a closing popup returned it to when Escape is pressed, instead of always blurring it
 - Upgrade Cypress to 15.21.2 so the E2E tests run on current Chrome
+- Include the `public` directory in the Docker build so the bundled gallery style is served by the Docker image
 - Destroy the JSON code editor instance when it is unmounted
 - Load the Protomaps Light gallery style from a same-origin snapshot and proxy `api.protomaps.com` so production no longer fails CORS when opening a gallery style
 - Remove a duplicate `useTranslation` import that crashed the Vite dev build of the layer list
