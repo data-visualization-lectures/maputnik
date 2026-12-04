@@ -28,7 +28,7 @@ function setStopRefs(props: DataPropertyInternalProps, state: DataPropertyState)
     props.value.stops.forEach((_val, idx) => {
       if(!Object.prototype.hasOwnProperty.call(state.refs, idx)) {
         if(!newRefs) {
-          newRefs = {...state};
+          newRefs = {...state.refs};
         }
         newRefs[idx] = docUid("stop-");
       }
@@ -91,6 +91,19 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
       };
     }
     return null;
+  }
+
+  // The value to display and to base changes on. The type defaults according
+  // to the field spec when unset, without modifying the props object.
+  getValue(): (DataPropertyValue & {type: string}) | undefined {
+    const value = this.props.value;
+    if (!value) {
+      return value;
+    }
+    return {
+      ...value,
+      type: value.type ?? this.getFieldFunctionType(this.props.fieldSpec),
+    };
   }
 
   getFieldFunctionType(fieldSpec: any) {
@@ -175,7 +188,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
     const orderedStops = this.orderStopsByZoom(stops);
 
     const changedValue = {
-      ...this.props.value,
+      ...this.getValue(),
       stops: orderedStops,
     };
     this.onChange(this.props.fieldName, changedValue);
@@ -183,7 +196,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
 
   changeBase(newValue: number | undefined) {
     const changedValue = {
-      ...this.props.value,
+      ...this.getValue(),
       base: newValue
     };
 
@@ -199,32 +212,31 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
     }
     else {
       this.onChange(this.props.fieldName, {
-        ...this.props.value,
+        ...this.getValue(),
         type: propVal,
       });
     }
   }
 
   changeDataProperty(propName: "property" | "default", propVal: any) {
-    if (propVal) {
-      this.props.value![propName] = propVal;
+    const changedValue = {...this.getValue()} as DataPropertyValue;
+    if (propVal === undefined || propVal === "") {
+      delete changedValue[propName];
     }
     else {
-      delete this.props.value![propName];
+      changedValue[propName] = propVal;
     }
-    this.onChange(this.props.fieldName, this.props.value);
+    this.onChange(this.props.fieldName, changedValue);
   }
 
   render() {
     const t = this.props.t;
 
-    if (typeof this.props.value?.type === "undefined") {
-      this.props.value!.type = this.getFieldFunctionType(this.props.fieldSpec);
-    }
+    const dataValue = this.getValue();
 
     let dataFields;
-    if (this.props.value?.stops) {
-      dataFields = this.props.value.stops.map((stop, idx) => {
+    if (dataValue?.stops) {
+      dataFields = dataValue.stops.map((stop, idx) => {
         const zoomLevel = typeof stop[0] === "object" ? stop[0].zoom : undefined;
         const key  = this.state.refs[idx];
         const dataLevel = typeof stop[0] === "object" ? stop[0].value : stop[0];
@@ -239,7 +251,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
         };
 
         let dataInput;
-        if(this.props.value?.type === "categorical") {
+        if(dataValue?.type === "categorical") {
           dataInput = <InputString {...dataProps} />;
         }
         else {
@@ -292,14 +304,14 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
           >
             <div className="maputnik-data-spec-property-input">
               <InputSelect
-                value={this.props.value!.type}
+                value={dataValue!.type}
                 onChange={(propVal: string) => this.changeDataType(propVal)}
                 title={t("Select a type of data scale (default is 'categorical').")}
                 options={this.getDataFunctionTypes(this.props.fieldSpec)}
               />
             </div>
           </Block>
-          {this.props.value?.type !== "identity" &&
+          {dataValue?.type !== "identity" &&
             <Block
               label={t("Base")}
               key="base"
@@ -308,7 +320,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
                 <InputSpec
                   fieldName={"base"}
                   fieldSpec={latest.function.base as typeof latest.function.base & { type: "number" }}
-                  value={this.props.value?.base}
+                  value={dataValue?.base}
                   onChange={(_, newValue) => this.changeBase(newValue as number)}
                 />
               </div>
@@ -320,7 +332,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
           >
             <div className="maputnik-data-spec-property-input">
               <InputString
-                value={this.props.value?.property}
+                value={dataValue?.property}
                 title={t("Input a data property to base styles off of.")}
                 onChange={propVal => this.changeDataProperty("property", propVal)}
               />
@@ -334,7 +346,7 @@ class DataPropertyInternal extends React.Component<DataPropertyInternalProps, Da
               <InputSpec
                 fieldName={this.props.fieldName}
                 fieldSpec={this.props.fieldSpec}
-                value={this.props.value?.default}
+                value={dataValue?.default}
                 onChange={(_, propVal) => this.changeDataProperty("default", propVal)}
               />
             </Block>
