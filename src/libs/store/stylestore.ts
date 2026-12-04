@@ -63,14 +63,18 @@ export class StyleStore implements IStyleStore {
     this.mapStyles = loadStoredStyles();
   }
 
-  // Delete entire style history
+  // Delete entire style history (stored styles and the pointer to the latest one).
+  // Other maputnik:* entries such as UI preferences or the access token are kept.
   purge() {
+    // Collect keys first: removing while iterating shifts the indices of later keys.
+    const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i) as string;
-      if (key.startsWith(storagePrefix)) {
-        window.localStorage.removeItem(key);
+      const key = window.localStorage.key(i);
+      if (key !== null && (isStyleKey(key) || key === storageKeys.latest)) {
+        keys.push(key);
       }
     }
+    keys.forEach((key) => window.localStorage.removeItem(key));
   }
 
   // Find the last edited style
