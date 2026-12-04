@@ -238,7 +238,9 @@ class MapMaplibreGlInternal extends React.Component<MapMaplibreGlInternalProps, 
 
   onLayerSelectById = (id: string) => {
     const index = this.props.mapStyle.layers.findIndex(layer => layer.id === id);
-    this.props.onLayerSelect(index);
+    if (index !== -1) {
+      this.props.onLayerSelect(index);
+    }
   };
 
   initGeocoder(map: Map) {

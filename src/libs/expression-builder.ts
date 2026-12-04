@@ -172,7 +172,7 @@ export function availableGuidedPatterns(fieldSpec?: FieldSpecLike): GuidedExpres
 
 export function parseGuidedExpression(value: unknown): ParsedGuidedExpression | null {
   const pattern = detectExpressionPattern(value);
-  if (!Array.isArray(value) || !isGuidedExpressionPattern(pattern) || pattern === "unsupported") {
+  if (!Array.isArray(value) || !isGuidedExpressionPattern(pattern)) {
     return null;
   }
 

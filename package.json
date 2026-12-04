@@ -7,7 +7,7 @@
   "scripts": {
     "start": "vite",
     "prebuild": "node scripts/create-env.js",
-    "build": "vite build --mode=production",
+    "build": "tsc && vite build --mode=production",
     "build-desktop": "tsc && vite build --mode=desktop && cd desktop && make",
     "build-linux": "tsc && vite build --mode=desktop && cd desktop && make bin/linux/maputnik",
     "i18n:refresh": "i18next 'src/**/*.{ts,tsx,js,jsx}'",
@@ -17,7 +17,6 @@
     "test-unit-ci": "vitest run --coverage --reporter=json",
     "cy:open": "cypress open",
     "lint-css": "stylelint \"src/styles/*.scss\""
-
   },
   "repository": {
     "type": "git",
@@ -129,7 +128,7 @@
     "@vitejs/plugin-react": "^5.1.1",
     "@vitest/coverage-v8": "^4.0.10",
     "cors": "^2.8.5",
-    "cypress": "^15.6.0",
+    "cypress": "^15.21.2",
     "cypress-plugin-tab": "^1.0.5",
     "eslint": "^9.39.1",
     "eslint-plugin-react": "^7.37.5",

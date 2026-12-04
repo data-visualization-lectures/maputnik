@@ -30,6 +30,7 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
     onBlur: () => {},
   };
   _view: EditorView | undefined;
+  _isMounted: boolean = false;
   _el: HTMLDivElement | null = null;
   _cancelNextChange: boolean = false;
 
@@ -46,6 +47,7 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
   }
 
   componentDidMount () {
+    this._isMounted = true;
     this._view = createEditor({
       parent: this._el!,
       value: this.getPrettyJson(this.props.value),
@@ -57,7 +59,15 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
     });
   }
 
+  componentWillUnmount() {
+    // Mark as unmounted first so that any late callbacks from the editor are ignored.
+    this._isMounted = false;
+    this._view?.destroy();
+    this._view = undefined;
+  }
+
   onFocus = () => {
+    if (!this._isMounted) return;
     if (this.props.onFocus) this.props.onFocus();
     this.setState({
       isEditing: true,
@@ -65,6 +75,7 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
   };
 
   onBlur = () => {
+    if (!this._isMounted) return;
     if (this.props.onBlur) this.props.onBlur();
     this.setState({
       isEditing: false,
@@ -72,6 +83,7 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
   };
 
   componentDidUpdate(prevProps: InputJsonProps) {
+    if (!this._view) return;
     if (!this.state.isEditing && prevProps.value !== this.props.value) {
       this._cancelNextChange = true;
       const currentSelection = this._view!.state.selection;
@@ -88,6 +100,7 @@ class InputJsonInternal extends React.Component<InputJsonInternalProps, InputJso
   }
 
   onChange = (_e: unknown) => {
+    if (!this._isMounted || !this._view) return;
     if (this._cancelNextChange) {
       this._cancelNextChange = false;
       this.setState({

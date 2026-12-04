@@ -4,6 +4,7 @@ import {
   clampLayoutPanels,
   defaultLayoutPanels,
   initialLayoutPanels,
+  panelsAfterLayerSelect,
   readLayoutPanels,
   writeLayoutPanels,
 } from "./layout-prefs";
@@ -49,6 +50,28 @@ describe("layout-prefs", () => {
       listOpen: true,
       editorOpen: true,
     });
+  });
+
+  it("swaps the list for the editor when a layer is picked on overlay", () => {
+    expect(panelsAfterLayerSelect({listOpen: true, editorOpen: false}, true)).toEqual({
+      listOpen: false,
+      editorOpen: true,
+    });
+    expect(panelsAfterLayerSelect({listOpen: false, editorOpen: true}, true)).toEqual({
+      listOpen: false,
+      editorOpen: true,
+    });
+  });
+
+  it("keeps panel state when a layer is picked on wide screens", () => {
+    const states = [
+      {listOpen: true, editorOpen: true},
+      {listOpen: true, editorOpen: false},
+      {listOpen: false, editorOpen: false},
+    ];
+    for (const state of states) {
+      expect(panelsAfterLayerSelect(state, false)).toBe(state);
+    }
   });
 
   it("defaults to map-only on overlay and both panels on desktop", () => {

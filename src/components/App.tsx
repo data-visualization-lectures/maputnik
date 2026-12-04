@@ -17,7 +17,7 @@ import CodeEditor from "./CodeEditor";
 import LayerList from "./LayerList";
 import LayerEditor from "./LayerEditor";
 import AppToolbar, { type MapState } from "./AppToolbar";
-import AppLayout from "./AppLayout";
+import AppLayout, {type AppLayoutHandle} from "./AppLayout";
 import MessagePanel from "./AppMessagePanel";
 
 import ModalSettings from "./modals/ModalSettings";
@@ -34,6 +34,7 @@ import EmptyLayersState from "./EmptyLayersState";
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
+import { selectedIndexAfterMove } from "../libs/layer";
 import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
 import { RevisionStore } from "../libs/revisions";
 import LayerWatcher from "../libs/layerwatcher";
@@ -136,7 +137,16 @@ type AppState = {
 class AppInternal extends React.Component<WithTranslation, AppState> {
   revisionStore: RevisionStore;
   styleStore: IStyleStore | null = null;
+  // True once the style was changed by anything other than the initial load
+  styleEdited = false;
   layerWatcher: LayerWatcher;
+  layoutRef = React.createRef<AppLayoutHandle>();
+
+  // Picking a layer in the list also lets the layout reveal the editor.
+  onLayerListSelect = (index: number) => {
+    this.onLayerSelect(index);
+    this.layoutRef.current?.onLayerListSelect();
+  };
 
   constructor(props: any) {
     super(props);
@@ -253,8 +263,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
     document.body.addEventListener("keyup", (e) => {
       if (e.key === "Escape") {
-        (e.target as HTMLElement).blur();
-        document.body.focus();
+        // Leave typing surfaces on Escape, but keep focus on controls such as a
+        // button that a closing popup or modal has just returned focus to.
+        if (isLetterShortcutBlocked(e.target)) {
+          (e.target as HTMLElement).blur();
+          document.body.focus();
+        }
         return;
       }
 
@@ -305,7 +319,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async componentDidMount() {
-    this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts));
+    this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts), {
+      onStoreCreated: (styleStore) => { this.styleStore = styleStore; },
+      isStyleEdited: () => this.styleEdited,
+    });
     window.addEventListener("keydown", this.handleKeyPress);
   }
 
@@ -362,6 +379,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       initialLoad: false,
       ...opts,
     };
+
+    if (!opts.initialLoad && opts.save) {
+      this.styleEdited = true;
+    }
 
     // For the style object, find the urls that has "{key}" and insert the correct API keys
     // Without this, going from e.g. MapTiler to OpenLayers and back will lose the maptlier key.
@@ -533,11 +554,9 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     newIndex = clamp(newIndex, 0, layers.length - 1);
     if (oldIndex === newIndex) return;
 
-    if (oldIndex === this.state.selectedLayerIndex) {
-      this.setState({
-        selectedLayerIndex: newIndex
-      });
-    }
+    this.setState({
+      selectedLayerIndex: selectedIndexAfterMove(this.state.selectedLayerIndex, oldIndex, newIndex),
+    });
 
     layers = layers.slice(0);
     arrayMoveMutable(layers, oldIndex, newIndex);
@@ -773,7 +792,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         {...mapProps}
         onChange={this.onMapChange}
         debugToolbox={this.state.openlayersDebugOptions.debugToolbox}
-        onLayerSelect={(layerId) => this.onLayerSelect(+layerId)}
+        onLayerSelect={(layerId) => this.onLayerSelect(this.state.mapStyle.layers.findIndex(layer => layer.id === layerId))}
       />;
     } else {
 
@@ -838,12 +857,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         modalObj[modalName] = true;
       });
 
-      this.setState({
+      this.setState((prevState) => ({
         isOpen: {
-          ...this.state.isOpen,
+          ...prevState.isOpen,
           ...modalObj,
         }
-      });
+      }));
     }
 
     const view = url.searchParams.get("view");
@@ -881,6 +900,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onLayerSelect = (index: number) => {
+    if (!Number.isInteger(index) || index < 0 || index >= this.state.mapStyle.layers.length) return;
     this.setState({
       selectedLayerIndex: index,
       selectedLayerOriginalId: this.state.mapStyle.layers[index].id,
@@ -888,16 +908,22 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   setModal(modalName: keyof AppState["isOpen"], value: boolean) {
-    this.setState({
+    // Updater form: another modal change may still be pending (closing a modal is deferred)
+    this.setState((prevState) => ({
       isOpen: {
-        ...this.state.isOpen,
+        ...prevState.isOpen,
         [modalName]: value
       }
-    }, this.setStateInUrl);
+    }), this.setStateInUrl);
   }
 
   toggleModal(modalName: keyof AppState["isOpen"]) {
-    this.setModal(modalName, !this.state.isOpen[modalName]);
+    this.setState((prevState) => ({
+      isOpen: {
+        ...prevState.isOpen,
+        [modalName]: !prevState.isOpen[modalName]
+      }
+    }), this.setStateInUrl);
   }
 
   onSetFileHandle = (fileHandle: FileSystemFileHandle | null) => {
@@ -956,7 +982,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       onLayerCopy={this.onLayerCopy}
       onLayerVisibilityToggle={this.onLayerVisibilityToggle}
       onLayersChange={this.onLayersChange}
-      onLayerSelect={this.onLayerSelect}
+      onLayerSelect={this.onLayerListSelect}
       onOpenAddLayer={this.openAddLayer}
       selectedLayerIndex={this.state.selectedLayerIndex}
       layers={layers}
@@ -1074,6 +1100,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     </div>;
 
     return <AppLayout
+      ref={this.layoutRef}
       toolbar={toolbar}
       layerList={layerList}
       layerEditor={layerEditor}

@@ -68,7 +68,7 @@ class LayerListContainerInternal extends React.Component<LayerListContainerInter
   static defaultProps = {
     onLayerSelect: () => {},
   };
-  selectedItemRef: React.RefObject<any>;
+  selectedItemRef: React.RefObject<HTMLLIElement | null>;
   scrollContainerRef: React.RefObject<HTMLElement | null>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   firstMatchLayerId: string | null;
@@ -232,24 +232,32 @@ class LayerListContainerInternal extends React.Component<LayerListContainerInter
     return propsChanged;
   }
 
+  // Scroll the selected item into view, but only if it is not already fully
+  // visible. The sticky header covers the top of the scroll container, so it
+  // is excluded from the visible area.
+  scrollSelectedItemIntoView() {
+    const item = this.selectedItemRef.current;
+    const container = this.scrollContainerRef.current;
+    if (!item || !container) {
+      return;
+    }
+
+    const header = container.querySelector(".maputnik-layer-list-header");
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const visibleTop = header ? header.getBoundingClientRect().bottom : containerRect.top;
+    const visibleBottom = containerRect.bottom;
+
+    if (itemRect.top < visibleTop) {
+      container.scrollTop -= visibleTop - itemRect.top;
+    } else if (itemRect.bottom > visibleBottom) {
+      container.scrollTop += itemRect.bottom - visibleBottom;
+    }
+  }
+
   componentDidUpdate (prevProps: LayerListContainerProps, prevState: LayerListContainerState) {
     if (prevProps.selectedLayerIndex !== this.props.selectedLayerIndex) {
-      const selectedItemNode = this.selectedItemRef.current;
-      if (selectedItemNode && selectedItemNode.node) {
-        const target = selectedItemNode.node;
-        const options = {
-          root: this.scrollContainerRef.current,
-          threshold: 1.0
-        };
-        const observer = new IntersectionObserver(entries => {
-          observer.unobserve(target);
-          if (entries.length > 0 && entries[0].intersectionRatio < 1) {
-            target.scrollIntoView();
-          }
-        }, options);
-
-        observer.observe(target);
-      }
+      this.scrollSelectedItemIntoView();
     }
 
     const filterChanged =
@@ -320,7 +328,7 @@ class LayerListContainerInternal extends React.Component<LayerListContainerInter
           );
         });
 
-        const additionalProps: {ref?: React.RefObject<any>} = {};
+        const additionalProps: {ref?: React.RefObject<HTMLLIElement | null>} = {};
         if (layerIdx === this.props.selectedLayerIndex) {
           additionalProps.ref = this.selectedItemRef;
         }
