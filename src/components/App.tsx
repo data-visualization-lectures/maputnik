@@ -261,8 +261,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
     document.body.addEventListener("keyup", (e) => {
       if (e.key === "Escape") {
-        (e.target as HTMLElement).blur();
-        document.body.focus();
+        // Leave typing surfaces on Escape, but keep focus on controls such as a
+        // button that a closing popup or modal has just returned focus to.
+        if (isLetterShortcutBlocked(e.target)) {
+          (e.target as HTMLElement).blur();
+          document.body.focus();
+        }
         return;
       }
 

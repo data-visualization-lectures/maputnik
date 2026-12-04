@@ -81,7 +81,8 @@ describe("layout", () => {
         },
       });
       when.acceptConfirm();
-      get.elementByTestId("toolbar:link").scrollIntoView().should("be.visible");
+      // The toolbar links collapse into the More menu at this width, so wait for the panel rail instead.
+      get.elementByTestId("layout:toggle-list").should("be.visible");
     });
 
     it("starts in map-only mode so the map stays usable", () => {

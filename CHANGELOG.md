@@ -37,7 +37,9 @@
 - Fix converting an unset property to data stops throwing an error
 - Fix the selected layer not being scrolled into view in the layer list
 - Keep the same layer selected when another layer is moved across it, and ignore selections of unknown layers
-- Fix purging stored styles skipping entries and removing unrelated settings
+- Fix purging stored styles skipping entries and removing the panel layout preference
+- Keep focus on the control a closing popup returned it to when Escape is pressed, instead of always blurring it
+- Upgrade Cypress to 15.21.2 so the E2E tests run on current Chrome
 - Destroy the JSON code editor instance when it is unmounted
 - Load the Protomaps Light gallery style from a same-origin snapshot and proxy `api.protomaps.com` so production no longer fails CORS when opening a gallery style
 - Remove a duplicate `useTranslation` import that crashed the Vite dev build of the layer list

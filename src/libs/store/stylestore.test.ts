@@ -57,6 +57,7 @@ describe("StyleStore.purge", () => {
     window.localStorage.setItem("maputnik:style:c", "{}");
     window.localStorage.setItem("maputnik:access_token", "token");
     window.localStorage.setItem("maputnik:latest_style", "c");
+    window.localStorage.setItem("maputnik:fill-0", "xxxx");
     window.localStorage.setItem("other:key", "value");
 
     new StyleStore().purge();
