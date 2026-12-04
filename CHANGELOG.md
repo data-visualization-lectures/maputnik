@@ -23,12 +23,22 @@
 - Add a dedicated Inspect toggle in the toolbar
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
 - Add a sticky search and type filter to the layer list
+- Keep a newly added filter row out of the style until a value is entered, so adding a filter no longer hides every feature of the layer
+- Open the layer editor when a layer is picked from the list on narrow screens, with a button to go back to the layers list
 - Allow keyboard reordering of layers in the layer list and use unique sortable IDs so duplicate layer IDs do not break drag-and-drop
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
-- Fix TypeScript errors in the Protomaps proxy, expression builder, and modal Cypress spec, and fix indentation lint errors in `src/config`
 
+- Fix TypeScript errors in the Protomaps proxy, expression builder, and modal Cypress spec, and fix indentation lint errors in `src/config`
+- Run the type check again as part of `npm run build`
+- Fix data function editing mutating the style object in place and dropping a `default` of `0`
+- Fix zoom stop inputs losing focus while their value is edited
+- Fix converting an unset property to data stops throwing an error
+- Fix the selected layer not being scrolled into view in the layer list
+- Keep the same layer selected when another layer is moved across it, and ignore selections of unknown layers
+- Fix purging stored styles skipping entries and removing unrelated settings
+- Destroy the JSON code editor instance when it is unmounted
 - Load the Protomaps Light gallery style from a same-origin snapshot and proxy `api.protomaps.com` so production no longer fails CORS when opening a gallery style
 - Remove a duplicate `useTranslation` import that crashed the Vite dev build of the layer list
 - Fixed the Expression editor (for long expressions) being able to be float under other components further down
