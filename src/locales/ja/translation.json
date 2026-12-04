@@ -97,6 +97,7 @@
   "no filter matches": "フィルタが一致しない",
   "any filter matches": "いずれかのフィルタが一致",
   "Add filter": "フィルタを追加",
+  "Enter a value": "値を入力",
   "You've entered an old style filter.": "旧型フィルタを使用しております。",
   "Switch to filter editor.": "新型に変換",
   "Delete filter block": "フィルタブロックを削除",
