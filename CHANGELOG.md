@@ -27,6 +27,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Fix TypeScript errors in the Protomaps proxy, expression builder, and modal Cypress spec, and fix indentation lint errors in `src/config`
 
 - Load the Protomaps Light gallery style from a same-origin snapshot and proxy `api.protomaps.com` so production no longer fails CORS when opening a gallery style
 - Remove a duplicate `useTranslation` import that crashed the Vite dev build of the layer list

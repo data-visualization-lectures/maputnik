@@ -40,7 +40,9 @@ export function protomapsStyleFallbackUrl(url: string): string | null {
   return null;
 }
 
-function sourceUsesProtomapsApi(source: { tiles?: unknown, url?: unknown }): boolean {
+type SourceWithTileUrls = { tiles?: unknown, url?: unknown };
+
+function sourceUsesProtomapsApi(source: SourceWithTileUrls): boolean {
   const tiles = Array.isArray(source.tiles) ? source.tiles : [];
   if (tiles.some((tile) => typeof tile === "string" && tile.includes("api.protomaps.com"))) {
     return true;
@@ -57,14 +59,14 @@ export function rewriteProtomapsStyleSources<T extends Pick<StyleSpecification, 
   const sources = { ...styleDoc.sources };
 
   for (const [id, source] of Object.entries(sources)) {
-    if (!source || typeof source !== "object" || !sourceUsesProtomapsApi(source)) {
+    if (!source || typeof source !== "object" || !sourceUsesProtomapsApi(source as SourceWithTileUrls)) {
       continue;
     }
     changed = true;
-    const next = { ...source } as typeof source & { tiles?: unknown };
+    const next: SourceWithTileUrls = { ...(source as SourceWithTileUrls) };
     delete next.tiles;
     next.url = PROTOMAPS_PMTILES_URL;
-    sources[id] = next;
+    sources[id] = next as typeof source;
   }
 
   return changed ? { ...styleDoc, sources } : styleDoc;

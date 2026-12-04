@@ -78,7 +78,7 @@ describe("protomaps-proxy", () => {
     it("returns the same object when no Protomaps API source is present", () => {
       const styleDoc = {
         sources: {
-          openmaptiles: { type: "vector", url: "https://example.com/tiles.json" },
+          openmaptiles: { type: "vector" as const, url: "https://example.com/tiles.json" },
         },
       };
       expect(rewriteProtomapsStyleSources(styleDoc)).toBe(styleDoc);
