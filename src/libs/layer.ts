@@ -121,3 +121,14 @@ export function findClosestCommonPrefix(layers: LayerSpecification[], idx: numbe
   }
   return closestIdx;
 }
+
+/**
+ * Returns the index of the selected layer after the layer at {@oldIndex}
+ * has been moved to {@newIndex}, so that the same layer stays selected.
+ */
+export function selectedIndexAfterMove(selectedIndex: number, oldIndex: number, newIndex: number): number {
+  if (selectedIndex === oldIndex) return newIndex;
+  if (oldIndex < selectedIndex && selectedIndex <= newIndex) return selectedIndex - 1;
+  if (newIndex <= selectedIndex && selectedIndex < oldIndex) return selectedIndex + 1;
+  return selectedIndex;
+}

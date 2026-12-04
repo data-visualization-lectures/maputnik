@@ -34,6 +34,7 @@ import EmptyLayersState from "./EmptyLayersState";
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
+import { selectedIndexAfterMove } from "../libs/layer";
 import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
 import { RevisionStore } from "../libs/revisions";
 import LayerWatcher from "../libs/layerwatcher";
@@ -533,11 +534,9 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     newIndex = clamp(newIndex, 0, layers.length - 1);
     if (oldIndex === newIndex) return;
 
-    if (oldIndex === this.state.selectedLayerIndex) {
-      this.setState({
-        selectedLayerIndex: newIndex
-      });
-    }
+    this.setState({
+      selectedLayerIndex: selectedIndexAfterMove(this.state.selectedLayerIndex, oldIndex, newIndex),
+    });
 
     layers = layers.slice(0);
     arrayMoveMutable(layers, oldIndex, newIndex);
@@ -773,7 +772,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         {...mapProps}
         onChange={this.onMapChange}
         debugToolbox={this.state.openlayersDebugOptions.debugToolbox}
-        onLayerSelect={(layerId) => this.onLayerSelect(+layerId)}
+        onLayerSelect={(layerId) => this.onLayerSelect(this.state.mapStyle.layers.findIndex(layer => layer.id === layerId))}
       />;
     } else {
 
@@ -881,6 +880,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onLayerSelect = (index: number) => {
+    if (!Number.isInteger(index) || index < 0 || index >= this.state.mapStyle.layers.length) return;
     this.setState({
       selectedLayerIndex: index,
       selectedLayerOriginalId: this.state.mapStyle.layers[index].id,
