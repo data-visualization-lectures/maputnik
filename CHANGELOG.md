@@ -42,6 +42,7 @@
 - Upgrade Cypress to 15.21.2 so the E2E tests run on current Chrome
 - Include the `public` directory in the Docker build so the bundled gallery style is served by the Docker image
 - Keep and save edits made while the first style is still loading instead of replacing them when it arrives
+- Apply modal open/close changes in order so a deferred close can not undo another modal change
 - Destroy the JSON code editor instance when it is unmounted
 - Load the Protomaps Light gallery style from a same-origin snapshot and proxy `api.protomaps.com` so production no longer fails CORS when opening a gallery style
 - Remove a duplicate `useTranslation` import that crashed the Vite dev build of the layer list

@@ -857,12 +857,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         modalObj[modalName] = true;
       });
 
-      this.setState({
+      this.setState((prevState) => ({
         isOpen: {
-          ...this.state.isOpen,
+          ...prevState.isOpen,
           ...modalObj,
         }
-      });
+      }));
     }
 
     const view = url.searchParams.get("view");
@@ -908,16 +908,22 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   setModal(modalName: keyof AppState["isOpen"], value: boolean) {
-    this.setState({
+    // Updater form: another modal change may still be pending (closing a modal is deferred)
+    this.setState((prevState) => ({
       isOpen: {
-        ...this.state.isOpen,
+        ...prevState.isOpen,
         [modalName]: value
       }
-    }, this.setStateInUrl);
+    }), this.setStateInUrl);
   }
 
   toggleModal(modalName: keyof AppState["isOpen"]) {
-    this.setModal(modalName, !this.state.isOpen[modalName]);
+    this.setState((prevState) => ({
+      isOpen: {
+        ...prevState.isOpen,
+        [modalName]: !prevState.isOpen[modalName]
+      }
+    }), this.setStateInUrl);
   }
 
   onSetFileHandle = (fileHandle: FileSystemFileHandle | null) => {

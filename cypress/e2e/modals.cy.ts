@@ -285,6 +285,8 @@ describe("modals", () => {
     it("inlcude API key when change renderer", () => {
 
       when.click("modal:settings.close-modal");
+      // Closing is deferred, and the toolbar ignores clicks while a modal is still open
+      then(get.elementByTestId("modal:settings")).shouldNotExist();
       when.click("nav:open");
 
       get.elementByAttribute("aria-label", "MapTiler Basic").should("exist").click();
