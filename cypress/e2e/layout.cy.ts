@@ -16,6 +16,13 @@ describe("layout", () => {
     then(get.elementByTestId("maplibre:container")).shouldBeVisible();
   });
 
+  it("keeps both panels open when a layer is picked on wide screens", () => {
+    when.click("layer-list-item:background");
+    get.elementByTestId("layout:list").should("have.attr", "data-open", "true");
+    get.elementByTestId("layout:drawer").should("have.attr", "data-open", "true");
+    then(get.elementByTestId("layout:back-to-list")).shouldNotExist();
+  });
+
   it("collapses the layers list", () => {
     when.click("layout:toggle-list");
     get.elementByTestId("layout:list").should("have.attr", "data-open", "false");
@@ -97,6 +104,26 @@ describe("layout", () => {
       get.elementByTestId("layout:backdrop").click({force: true});
       get.elementByTestId("layout:list").should("have.attr", "data-open", "false");
       then(get.elementByTestId("layout:backdrop")).shouldNotExist();
+    });
+
+    it("opens the layer editor when a layer is picked from the list", () => {
+      when.click("layout:toggle-list");
+      when.click("layer-list-item:background");
+      get.elementByTestId("layout:drawer").should("have.attr", "data-open", "true");
+      get.elementByTestId("layout:list").should("have.attr", "data-open", "false");
+      then(get.elementByTestId("layer-editor")).shouldBeVisible();
+      then(get.elementByTestId("layout:back-to-list")).shouldBeVisible();
+      then(get.elementByTestId("layout:back-to-list")).shouldBeFocused();
+    });
+
+    it("returns to the layers list from the layer editor", () => {
+      when.click("layout:toggle-list");
+      when.click("layer-list-item:background");
+      get.elementByTestId("layout:drawer").should("have.attr", "data-open", "true");
+      when.click("layout:back-to-list");
+      get.elementByTestId("layout:list").should("have.attr", "data-open", "true");
+      get.elementByTestId("layout:drawer").should("have.attr", "data-open", "false");
+      then(get.elementByTestId("layer-list")).shouldBeVisible();
     });
   });
 });

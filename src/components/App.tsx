@@ -17,7 +17,7 @@ import CodeEditor from "./CodeEditor";
 import LayerList from "./LayerList";
 import LayerEditor from "./LayerEditor";
 import AppToolbar, { type MapState } from "./AppToolbar";
-import AppLayout from "./AppLayout";
+import AppLayout, {type AppLayoutHandle} from "./AppLayout";
 import MessagePanel from "./AppMessagePanel";
 
 import ModalSettings from "./modals/ModalSettings";
@@ -138,6 +138,13 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   revisionStore: RevisionStore;
   styleStore: IStyleStore | null = null;
   layerWatcher: LayerWatcher;
+  layoutRef = React.createRef<AppLayoutHandle>();
+
+  // Picking a layer in the list also lets the layout reveal the editor.
+  onLayerListSelect = (index: number) => {
+    this.onLayerSelect(index);
+    this.layoutRef.current?.onLayerListSelect();
+  };
 
   constructor(props: any) {
     super(props);
@@ -956,7 +963,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       onLayerCopy={this.onLayerCopy}
       onLayerVisibilityToggle={this.onLayerVisibilityToggle}
       onLayersChange={this.onLayersChange}
-      onLayerSelect={this.onLayerSelect}
+      onLayerSelect={this.onLayerListSelect}
       onOpenAddLayer={this.openAddLayer}
       selectedLayerIndex={this.state.selectedLayerIndex}
       layers={layers}
@@ -1074,6 +1081,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     </div>;
 
     return <AppLayout
+      ref={this.layoutRef}
       toolbar={toolbar}
       layerList={layerList}
       layerEditor={layerEditor}
