@@ -295,7 +295,6 @@ const FieldFunction: React.FC<FieldFunctionProps> = (props) => {
       dataFunc = {
         property: "",
         type: functionType,
-        base: value.base,
         stops: [
           [{ zoom: 6, value: stopValue }, props.value || findDefaultFromSpec(props.fieldSpec)],
           [{ zoom: 10, value: stopValue }, props.value || findDefaultFromSpec(props.fieldSpec)],

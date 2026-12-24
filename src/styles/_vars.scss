@@ -25,6 +25,7 @@ $layout-list-width: 200px;
 $layout-editor-width: 370px;
 $layout-rail-width: 40px;
 $layout-overlay-max: 899px;
+$layout-drawer-header-height: 40px;
 $layout-map-width: calc(100% - #{$layout-rail-width + $layout-list-width + $layout-editor-width});
 
 $ease-out: cubic-bezier(0.23, 1, 0.32, 1);

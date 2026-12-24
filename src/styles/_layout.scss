@@ -103,6 +103,53 @@
     overflow: hidden;
   }
 
+  &-drawer--with-header > .maputnik-scroll-container {
+    top: vars.$layout-drawer-header-height;
+  }
+
+  &-drawer__header {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: vars.$layout-drawer-header-height;
+    display: flex;
+    align-items: center;
+    padding-inline: vars.$margin-1;
+    background-color: vars.$color-black;
+    border-block-end: solid 1px vars.$color-midgray;
+  }
+
+  &-drawer__back {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: vars.$margin-2;
+    min-height: 32px;
+    padding-block: 0;
+    padding-inline: vars.$margin-2 vars.$margin-3;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: vars.$color-white;
+    font-size: vars.$font-size-5;
+    cursor: pointer;
+    transition: transform 150ms vars.$ease-out, background-color 150ms vars.$ease-out;
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: vars.$color-midgray;
+      }
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    svg {
+      flex: none;
+    }
+  }
+
   &-map {
     grid-area: map;
     min-width: 0;
@@ -236,6 +283,10 @@
       visibility: hidden;
       pointer-events: none;
     }
+  }
+
+  [dir="rtl"] .maputnik-layout-drawer__back svg {
+    transform: scaleX(-1);
   }
 
   [dir="rtl"] .maputnik-layout {

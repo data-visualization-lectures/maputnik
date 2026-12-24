@@ -13,6 +13,18 @@ export default defineConfig({
     setupNodeEvents(on, config) {
       // implement node event listeners here
       require("@cypress/code-coverage/task")(on, config);
+      // The map needs WebGL. CI runners have no GPU, and recent Chrome versions no longer
+      // fall back to software rendering on their own, so ask for it explicitly.
+      on("before:browser:launch", (browser, launchOptions) => {
+        if (browser.family === "chromium" && browser.name !== "electron") {
+          launchOptions.args.push(
+            "--enable-unsafe-swiftshader",
+            "--use-angle=swiftshader",
+            "--ignore-gpu-blocklist"
+          );
+        }
+        return launchOptions;
+      });
       return config;
     },
     baseUrl: "http://localhost:8888",

@@ -15,6 +15,18 @@ export function clampLayoutPanels(state: LayoutPanelState, overlay: boolean): La
   return state;
 }
 
+/**
+ * Panel state after a layer is picked in the layers list. In the overlay
+ * layout only one drawer fits, so the editor replaces the list; side by side
+ * nothing changes.
+ */
+export function panelsAfterLayerSelect(state: LayoutPanelState, overlay: boolean): LayoutPanelState {
+  if (!overlay) {
+    return state;
+  }
+  return {listOpen: false, editorOpen: true};
+}
+
 export function readLayoutPanels(): LayoutPanelState | null {
   try {
     const raw = window.localStorage.getItem(LAYOUT_PANELS_STORAGE_KEY);

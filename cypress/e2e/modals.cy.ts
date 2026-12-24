@@ -1,5 +1,4 @@
 import { MaputnikDriver } from "./maputnik-driver";
-import tokens from "../../src/config/tokens.json" with {type: "json"};
 
 describe("modals", () => {
   const { beforeAndAfter, when, get, given, then } = new MaputnikDriver();
@@ -286,6 +285,8 @@ describe("modals", () => {
     it("inlcude API key when change renderer", () => {
 
       when.click("modal:settings.close-modal");
+      // Closing is deferred, and the toolbar ignores clicks while a modal is still open
+      then(get.elementByTestId("modal:settings")).shouldNotExist();
       when.click("nav:open");
 
       get.elementByAttribute("aria-label", "MapTiler Basic").should("exist").click();
@@ -302,6 +303,8 @@ describe("modals", () => {
         "ol"
       );
 
+      // The key is injected at build time (VITE_MAPTILER_KEY), so only require that one is present.
+      const maptilerTileJsonUrl = /^https:\/\/api\.maptiler\.com\/tiles\/v3-openmaptiles\/tiles\.json\?key=.+/;
       given.intercept("https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=*", "tileRequest", "GET");
 
       when.select("modal:settings.maputnik:renderer", "mlgljs");
@@ -309,9 +312,9 @@ describe("modals", () => {
         "mlgljs"
       );
 
-      when.waitForResponse("tileRequest").its("request").its("url").should("include", `https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=${tokens.openmaptiles}`);
-      when.waitForResponse("tileRequest").its("request").its("url").should("include", `https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=${tokens.openmaptiles}`);
-      when.waitForResponse("tileRequest").its("request").its("url").should("include", `https://api.maptiler.com/tiles/v3-openmaptiles/tiles.json?key=${tokens.openmaptiles}`);
+      when.waitForResponse("tileRequest").its("request").its("url").should("match", maptilerTileJsonUrl);
+      when.waitForResponse("tileRequest").its("request").its("url").should("match", maptilerTileJsonUrl);
+      when.waitForResponse("tileRequest").its("request").its("url").should("match", maptilerTileJsonUrl);
     });
 
   });

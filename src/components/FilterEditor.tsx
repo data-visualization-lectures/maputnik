@@ -6,7 +6,7 @@ import {type ExpressionSpecification, type LegacyFilterSpecification} from "mapl
 import {migrate, convertFilter} from "@maplibre/maplibre-gl-style-spec";
 import latest from "@maplibre/maplibre-gl-style-spec/dist/latest.json";
 
-import {combiningFilterOps} from "../libs/filterops";
+import {combiningFilterOps, isFilterReady} from "../libs/filterops";
 import InputSelect from "./InputSelect";
 import Block from "./Block";
 import SingleFilterEditor from "./SingleFilterEditor";
@@ -104,6 +104,12 @@ type FilterEditorState = {
   showDoc: boolean
   displaySimpleFilter: boolean
   valueIsSimpleFilter?: boolean
+  /**
+   * Rows added with "Add filter" that have no value yet. They are kept out of
+   * the style until a value is entered, so an empty condition does not hide
+   * every feature of the layer.
+   */
+  pendingFilters: any[][]
 };
 
 class FilterEditorInternal extends React.Component<FilterEditorInternalProps, FilterEditorState> {
@@ -116,6 +122,7 @@ class FilterEditorInternal extends React.Component<FilterEditorInternalProps, Fi
     this.state = {
       showDoc: false,
       displaySimpleFilter: checkIfSimpleFilter(combiningFilter(props)),
+      pendingFilters: [],
     };
   }
 
@@ -133,10 +140,31 @@ class FilterEditorInternal extends React.Component<FilterEditorInternalProps, Fi
   }
 
   addFilterItem = () => {
-    const newFilterItem = combiningFilter(this.props).slice(0) as LegacyFilterSpecification | ExpressionSpecification;
-    (newFilterItem as any[]).push(["==", "name", ""]);
-    this.props.onChange(newFilterItem);
+    this.setState(state => ({
+      pendingFilters: [...state.pendingFilters, ["==", "name", ""]],
+    }));
   };
+
+  // Keep editing a pending row locally until it has a value, then write it to the style
+  onPendingFilterChanged(pendingIdx: number, newPart: any[]) {
+    if (isFilterReady(newPart)) {
+      const newFilter = combiningFilter(this.props).slice(0) as LegacyFilterSpecification | ExpressionSpecification;
+      (newFilter as any[]).push(newPart);
+      this.props.onChange(newFilter);
+      this.deletePendingFilter(pendingIdx);
+    }
+    else {
+      this.setState(state => ({
+        pendingFilters: state.pendingFilters.map((f, i) => i === pendingIdx ? newPart : f),
+      }));
+    }
+  }
+
+  deletePendingFilter(pendingIdx: number) {
+    this.setState(state => ({
+      pendingFilters: state.pendingFilters.filter((_f, i) => i !== pendingIdx),
+    }));
+  }
 
   onToggleDoc = (val: boolean) => {
     this.setState({
@@ -155,6 +183,7 @@ class FilterEditorInternal extends React.Component<FilterEditorInternalProps, Fi
     this.props.onChange(migrateFilter(filter));
     this.setState({
       displaySimpleFilter: false,
+      pendingFilters: [],
     });
   };
 
@@ -240,6 +269,21 @@ class FilterEditorInternal extends React.Component<FilterEditorInternalProps, Fi
         );
       });
 
+      // Keys continue after the committed rows so that a row keeps its inputs
+      // (and focus) when it moves from pending to committed.
+      const pendingBlocks = this.state.pendingFilters.map((f, idx) => (
+        <div key={`block-${filters.length + idx}`}>
+          <FilterEditorBlock onDelete={this.deletePendingFilter.bind(this, idx)}>
+            <SingleFilterEditor
+              properties={this.props.properties}
+              filter={f}
+              valuePlaceholder={t("Enter a value")}
+              onChange={this.onPendingFilterChanged.bind(this, idx)}
+            />
+          </FilterEditorBlock>
+        </div>
+      ));
+
 
       return (
         <>
@@ -260,6 +304,7 @@ class FilterEditorInternal extends React.Component<FilterEditorInternalProps, Fi
             />
           </Block>
           {editorBlocks}
+          {pendingBlocks}
           <div
             key="buttons"
             className="maputnik-filter-editor-add-wrapper"

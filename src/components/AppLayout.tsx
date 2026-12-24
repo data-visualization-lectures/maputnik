@@ -1,13 +1,14 @@
-import React, {useCallback, useEffect, useMemo, useState} from "react";
+import React, {useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState} from "react";
 import classnames from "classnames";
 import {useTranslation} from "react-i18next";
 import {IconContext} from "react-icons";
-import {MdEdit, MdMap, MdViewList} from "react-icons/md";
+import {MdArrowBack, MdEdit, MdMap, MdViewList} from "react-icons/md";
 
 import ScrollContainer from "./ScrollContainer";
 import {
   clampLayoutPanels,
   initialLayoutPanels,
+  panelsAfterLayerSelect,
   useOverlayLayout,
   writeLayoutPanels,
   type LayoutPanelState,
@@ -17,7 +18,13 @@ const LIST_WIDTH_PX = 200;
 const EDITOR_WIDTH_PX = 370;
 const RAIL_WIDTH_PX = 40;
 
+export type AppLayoutHandle = {
+  /** Call when a layer is picked in the layers list. */
+  onLayerListSelect(): void
+};
+
 type AppLayoutProps = {
+  ref?: React.Ref<AppLayoutHandle>
   toolbar: React.ReactElement
   layerList: React.ReactElement
   layerEditor?: React.ReactElement
@@ -77,6 +84,40 @@ export default function AppLayout(props: AppLayoutProps) {
     setPanelState({listOpen: false, editorOpen: false});
   }, [setPanelState]);
 
+  // Where focus should go once the panels have re-rendered, so keyboard users
+  // are not left on a list item that just became inert (and vice versa).
+  const pendingFocus = useRef<"editor" | "list" | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+
+  useImperativeHandle(props.ref, () => ({
+    onLayerListSelect() {
+      if (!overlay || hasCodeEditor) {
+        return;
+      }
+      pendingFocus.current = "editor";
+      setPanels((current) => panelsAfterLayerSelect(current, overlay));
+    },
+  }), [hasCodeEditor, overlay]);
+
+  const backToList = useCallback(() => {
+    pendingFocus.current = "list";
+    setPanelState({listOpen: true, editorOpen: false});
+  }, [setPanelState]);
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (target === "editor" && panels.editorOpen) {
+      backButtonRef.current?.focus();
+    }
+    else if (target === "list" && panels.listOpen) {
+      listRef.current
+        ?.querySelector<HTMLElement>(".maputnik-layer-list-item-selected .maputnik-layer-list-item-id")
+        ?.focus();
+    }
+  }, [panels]);
+
   const closeOverlayPanels = useCallback(() => {
     if (overlay) {
       setPanelState({listOpen: false, editorOpen: false});
@@ -97,6 +138,7 @@ export default function AppLayout(props: AppLayoutProps) {
   }, [closeOverlayPanels, overlay, panels.editorOpen, panels.listOpen]);
 
   const mapOnly = !panels.listOpen && !panels.editorOpen;
+  const showBackToList = overlay && !props.codeEditor;
   const editorPane = props.codeEditor ?? props.layerEditor;
   const chromeStart = overlay
     ? RAIL_WIDTH_PX
@@ -171,6 +213,7 @@ export default function AppLayout(props: AppLayoutProps) {
           className={classnames("maputnik-layout-list", {
             "maputnik-layout-list--open": panels.listOpen,
           })}
+          ref={listRef}
           data-wd-key="layout:list"
           data-open={panels.listOpen ? "true" : "false"}
           inert={!panels.listOpen}
@@ -183,12 +226,27 @@ export default function AppLayout(props: AppLayoutProps) {
           className={classnames("maputnik-layout-drawer", {
             "maputnik-layout-drawer--open": panels.editorOpen,
             "maputnik-layout-drawer--code": !!props.codeEditor,
+            "maputnik-layout-drawer--with-header": showBackToList,
           })}
           data-wd-key="layout:drawer"
           data-open={panels.editorOpen ? "true" : "false"}
           inert={!panels.editorOpen}
           aria-hidden={!panels.editorOpen}
         >
+          {showBackToList &&
+            <div className="maputnik-layout-drawer__header">
+              <button
+                ref={backButtonRef}
+                type="button"
+                className="maputnik-layout-drawer__back"
+                data-wd-key="layout:back-to-list"
+                onClick={backToList}
+              >
+                <MdArrowBack aria-hidden="true" />
+                <span>{t("Back to layers list")}</span>
+              </button>
+            </div>
+          }
           <ScrollContainer>
             {editorPane}
           </ScrollContainer>

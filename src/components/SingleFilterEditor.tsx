@@ -38,6 +38,8 @@ type SingleFilterEditorProps = {
   filter: any[]
   onChange(filter: any[]): unknown
   properties?: {[key: string]: string}
+  /** Placeholder shown in the value input while it is empty */
+  valuePlaceholder?: string
 };
 
 export default class SingleFilterEditor extends React.Component<SingleFilterEditorProps> {
@@ -83,6 +85,7 @@ export default class SingleFilterEditor extends React.Component<SingleFilterEdit
         <InputString
           aria-label="value"
           value={filterArgs.join(",")}
+          default={this.props.valuePlaceholder}
           onChange={(v: string) => this.onFilterPartChanged(filterOp, propertyName, v.split(","))}
         />
       </div>

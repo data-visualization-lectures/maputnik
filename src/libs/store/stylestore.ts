@@ -2,6 +2,7 @@ import style from "../style";
 import { loadStyleUrl } from "../urlopen";
 import { styles as publicSources } from "../../config/styles";
 import type { IStyleStore, StyleSpecificationWithId } from "../definitions";
+import { LAYOUT_PANELS_STORAGE_KEY } from "../layout-prefs";
 
 const storagePrefix = "maputnik";
 const stylePrefix = "style";
@@ -9,6 +10,9 @@ const storageKeys = {
   latest: [storagePrefix, "latest_style"].join(":"),
   accessToken: [storagePrefix, "access_token"].join(":")
 };
+
+// Entries that purge() keeps even though they share the storage prefix
+const preservedKeys = [storageKeys.accessToken, LAYOUT_PANELS_STORAGE_KEY];
 
 const defaultStyleUrl = publicSources[0].url;
 
@@ -63,14 +67,18 @@ export class StyleStore implements IStyleStore {
     this.mapStyles = loadStoredStyles();
   }
 
-  // Delete entire style history
+  // Free the storage used by Maputnik (stored styles and anything else under the prefix).
+  // UI preferences and the access token are kept.
   purge() {
+    // Collect keys first: removing while iterating shifts the indices of later keys.
+    const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i) as string;
-      if (key.startsWith(storagePrefix)) {
-        window.localStorage.removeItem(key);
+      const key = window.localStorage.key(i);
+      if (key !== null && key.startsWith(storagePrefix) && !preservedKeys.includes(key)) {
+        keys.push(key);
       }
     }
+    keys.forEach((key) => window.localStorage.removeItem(key));
   }
 
   // Find the last edited style
