@@ -319,6 +319,9 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async componentDidMount() {
+    // Before waiting for the first style: by the time it arrives the user may already
+    // have opened or closed a modal, and the URL must not undo that.
+    this.restoreModalsFromUrl();
     this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts), {
       onStoreCreated: (styleStore) => { this.styleStore = styleStore; },
       isStyleEdited: () => this.styleEdited,
@@ -846,24 +849,26 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     history.replaceState({ selectedLayerIndex }, "Maputnik", url.href);
   };
 
+  restoreModalsFromUrl = () => {
+    const modalParam = new URL(location.href).searchParams.get("modal");
+    if (!modalParam) {
+      return;
+    }
+    const modalObj: { [key: string]: boolean } = {};
+    modalParam.split(",").forEach(modalName => {
+      modalObj[modalName] = true;
+    });
+
+    this.setState((prevState) => ({
+      isOpen: {
+        ...prevState.isOpen,
+        ...modalObj,
+      }
+    }));
+  };
+
   getInitialStateFromUrl = (mapStyle: StyleSpecification) => {
     const url = new URL(location.href);
-    const modalParam = url.searchParams.get("modal");
-
-    if (modalParam && modalParam !== "") {
-      const modals = modalParam.split(",");
-      const modalObj: { [key: string]: boolean } = {};
-      modals.forEach(modalName => {
-        modalObj[modalName] = true;
-      });
-
-      this.setState((prevState) => ({
-        isOpen: {
-          ...prevState.isOpen,
-          ...modalObj,
-        }
-      }));
-    }
 
     const view = url.searchParams.get("view");
     if (view && view !== "") {
@@ -1038,45 +1043,45 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         onChangeMaplibreGlDebug={this.onChangeMaplibreGlDebug}
         onChangeOpenlayersDebug={this.onChangeOpenlayersDebug}
         isOpen={this.state.isOpen.debug}
-        onOpenToggle={() => this.toggleModal("debug")}
+        onOpenToggle={() => this.setModal("debug", false)}
         mapView={this.state.mapView}
       />
       <ModalShortcuts
         isOpen={this.state.isOpen.shortcuts}
-        onOpenToggle={() => this.toggleModal("shortcuts")}
+        onOpenToggle={() => this.setModal("shortcuts", false)}
       />
       <ModalSettings
         mapStyle={this.state.mapStyle}
         onStyleChanged={this.onStyleChanged}
         onChangeMetadataProperty={this.onChangeMetadataProperty}
         isOpen={this.state.isOpen.settings}
-        onOpenToggle={() => this.toggleModal("settings")}
+        onOpenToggle={() => this.setModal("settings", false)}
       />
       <ModalExport
         mapStyle={this.state.mapStyle}
         onStyleChanged={this.onStyleChanged}
         isOpen={this.state.isOpen.export}
-        onOpenToggle={() => this.toggleModal("export")}
+        onOpenToggle={() => this.setModal("export", false)}
         fileHandle={this.state.fileHandle}
         onSetFileHandle={this.onSetFileHandle}
       />
       <ModalOpen
         isOpen={this.state.isOpen.open}
         onStyleOpen={this.openStyle}
-        onOpenToggle={() => this.toggleModal("open")}
+        onOpenToggle={() => this.setModal("open", false)}
         fileHandle={this.state.fileHandle}
       />
       <ModalSources
         mapStyle={this.state.mapStyle}
         onStyleChanged={this.onStyleChanged}
         isOpen={this.state.isOpen.sources}
-        onOpenToggle={() => this.toggleModal("sources")}
+        onOpenToggle={() => this.setModal("sources", false)}
       />
       <ModalGlobalState
         mapStyle={this.state.mapStyle}
         onStyleChanged={this.onStyleChanged}
         isOpen={this.state.isOpen.globalState}
-        onOpenToggle={() => this.toggleModal("globalState")}
+        onOpenToggle={() => this.setModal("globalState", false)}
       />
       <ModalAdd
         key={this.state.addLayerModalKey}
