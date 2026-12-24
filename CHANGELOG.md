@@ -41,6 +41,7 @@
 - Keep focus on the control a closing popup returned it to when Escape is pressed, instead of always blurring it
 - Upgrade Cypress to 15.21.2 so the E2E tests run on current Chrome
 - Start Chrome with software WebGL in the E2E tests so the map renders on CI runners without a GPU
+- Stop building on macOS in CI: the job only repeated the web build and lint, and its runner was rarely available
 - Include the `public` directory in the Docker build so the bundled gallery style is served by the Docker image
 - Keep and save edits made while the first style is still loading instead of replacing them when it arrives
 - Apply modal open/close changes in order so a deferred close can not undo another modal change
