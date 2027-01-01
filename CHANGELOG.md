@@ -60,6 +60,7 @@
 - Fixed headers in left panes (Layers list and Layer editor) to remain visible when scrolling
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
+- Sync translation keys across all languages: add missing strings and remove unused ones
 - _...Add new stuff here..._
 
 ## 3.0.0
