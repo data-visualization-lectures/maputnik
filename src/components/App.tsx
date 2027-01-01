@@ -6,8 +6,7 @@ import get from "lodash.get";
 import { unset } from "lodash";
 import { arrayMoveMutable } from "array-move";
 import hash from "string-hash";
-import { PMTiles } from "pmtiles";
-import { type Map, type LayerSpecification, type StyleSpecification, type ValidationError, type SourceSpecification } from "maplibre-gl";
+import { type Map, type LayerSpecification, type StyleSpecification, type ValidationError } from "maplibre-gl";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import latest from "@maplibre/maplibre-gl-style-spec/dist/latest.json";
 
@@ -33,6 +32,8 @@ import EmptyLayersState from "./EmptyLayersState";
 
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
+import { applyAccessTokens } from "../libs/access-token-url";
+import { fetchSourceLayers, type SourcesWithLayers } from "../libs/source-layers";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
 import { selectedIndexAfterMove } from "../libs/layer";
 import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
@@ -48,34 +49,6 @@ import { withTranslation, type WithTranslation } from "react-i18next";
 
 // Buffer must be defined globally for @maplibre/maplibre-gl-style-spec validate() function to succeed.
 window.Buffer = buffer.Buffer;
-
-function setFetchAccessToken(url: string, mapStyle: StyleSpecification) {
-  const matchesTilehosting = url.match(/\.tilehosting\.com/);
-  const matchesMaptiler = url.match(/\.maptiler\.com/);
-  const matchesThunderforest = url.match(/\.thunderforest\.com/);
-  const matchesLocationIQ = url.match(/\.locationiq\.com/);
-  if (matchesTilehosting || matchesMaptiler) {
-    const accessToken = style.getAccessToken("openmaptiles", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken).replace("get_your_own_OpIi9ZULNHzrESv6T2vL", accessToken);
-    }
-  }
-  else if (matchesThunderforest) {
-    const accessToken = style.getAccessToken("thunderforest", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken);
-    }
-  }
-  else if (matchesLocationIQ) {
-    const accessToken = style.getAccessToken("locationiq", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken);
-    }
-  }
-  else {
-    return url;
-  }
-}
 
 function updateRootSpec(spec: any, fieldName: string, newValues: any) {
   return {
@@ -97,7 +70,7 @@ type AppState = {
   dirtyMapStyle?: StyleSpecification,
   selectedLayerIndex: number,
   selectedLayerOriginalId?: string,
-  sources: { [key: string]: SourceSpecification & { layers: string[] } },
+  sources: SourcesWithLayers,
   vectorLayers: {},
   spec: any,
   mapView: {
@@ -389,21 +362,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
     // For the style object, find the urls that has "{key}" and insert the correct API keys
     // Without this, going from e.g. MapTiler to OpenLayers and back will lose the maptlier key.
-
-    if (newStyle.glyphs && typeof newStyle.glyphs === "string") {
-      newStyle.glyphs = setFetchAccessToken(newStyle.glyphs, newStyle);
-    }
-
-    if (newStyle.sprite && typeof newStyle.sprite === "string") {
-      newStyle.sprite = setFetchAccessToken(newStyle.sprite, newStyle);
-    }
-
-    for (const [_sourceId, source] of Object.entries(newStyle.sources)) {
-      if (source && "url" in source && typeof source.url === "string") {
-        source.url = setFetchAccessToken(source.url, newStyle);
-      }
-    }
-
+    applyAccessTokens(newStyle);
 
     if (opts.initialLoad) {
       this.getInitialStateFromUrl(newStyle);
@@ -697,52 +656,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async fetchSources() {
-    const sourceList: { [key: string]: SourceSpecification & { layers: string[] } } = {};
-    for (const key of Object.keys(this.state.mapStyle.sources)) {
-      const source = this.state.mapStyle.sources[key];
-      if (source.type !== "vector" || !("url" in source)) {
-        sourceList[key] = this.state.sources[key] || { ...this.state.mapStyle.sources[key] };
-        if (sourceList[key].layers === undefined) {
-          sourceList[key].layers = [];
-        }
-      } else {
-        sourceList[key] = {
-          type: source.type,
-          layers: []
-        };
-
-        let url = source.url;
-
-        try {
-          url = setFetchAccessToken(url!, this.state.mapStyle);
-        } catch (err) {
-          console.warn("Failed to setFetchAccessToken: ", err);
-        }
-
-        const setVectorLayers = (json: any) => {
-          if (!Object.prototype.hasOwnProperty.call(json, "vector_layers")) {
-            return;
-          }
-
-          for (const layer of json.vector_layers) {
-            sourceList[key].layers.push(layer.id);
-          }
-        };
-
-        try {
-          if (url!.startsWith("pmtiles://")) {
-            const json = await (new PMTiles(url!.substring(10))).getTileJson("");
-            setVectorLayers(json);
-          } else {
-            const response = await fetch(url!, { mode: "cors" });
-            const json = await response.json();
-            setVectorLayers(json);
-          }
-        } catch (err) {
-          console.error(`Failed to process source for url: '${url}', ${err}`);
-        }
-      }
-    }
+    const sourceList = await fetchSourceLayers(
+      () => this.state.mapStyle,
+      () => this.state.sources
+    );
 
     if (!isEqual(this.state.sources, sourceList)) {
       console.debug("Setting sources", sourceList);
