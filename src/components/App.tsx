@@ -1,10 +1,8 @@
 import React from "react";
 import cloneDeep from "lodash.clonedeep";
-import clamp from "lodash.clamp";
 import buffer from "buffer";
 import get from "lodash.get";
 import { unset } from "lodash";
-import { arrayMoveMutable } from "array-move";
 import hash from "string-hash";
 import { PMTiles } from "pmtiles";
 import { type Map, type LayerSpecification, type StyleSpecification, type ValidationError, type SourceSpecification } from "maplibre-gl";
@@ -34,7 +32,7 @@ import EmptyLayersState from "./EmptyLayersState";
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
-import { selectedIndexAfterMove } from "../libs/layer";
+import { duplicateLayer, moveLayer, removeLayer, renameLayer, replaceLayer, toggleLayerVisibility } from "../libs/layer";
 import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
 import { RevisionStore } from "../libs/revisions";
 import LayerWatcher from "../libs/layerwatcher";
@@ -551,19 +549,13 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onMoveLayer = (move: { oldIndex: number; newIndex: number }) => {
-    let { oldIndex, newIndex } = move;
-    let layers = this.state.mapStyle.layers;
-    oldIndex = clamp(oldIndex, 0, layers.length - 1);
-    newIndex = clamp(newIndex, 0, layers.length - 1);
-    if (oldIndex === newIndex) return;
+    const moved = moveLayer(this.state.mapStyle.layers, this.state.selectedLayerIndex, move.oldIndex, move.newIndex);
+    if (!moved) return;
 
     this.setState({
-      selectedLayerIndex: selectedIndexAfterMove(this.state.selectedLayerIndex, oldIndex, newIndex),
+      selectedLayerIndex: moved.selectedIndex,
     });
-
-    layers = layers.slice(0);
-    arrayMoveMutable(layers, oldIndex, newIndex);
-    this.onLayersChange(layers);
+    this.onLayersChange(moved.layers);
   };
 
   onLayersChange = (changedLayers: LayerSpecification[]) => {
@@ -596,22 +588,14 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       return;
     }
 
-    const remainingLayers = this.state.mapStyle.layers.slice(0);
-    remainingLayers.splice(pending.index, 1);
-    let nextIndex = this.state.selectedLayerIndex;
-    if (pending.index < nextIndex) {
-      nextIndex -= 1;
-    }
-    nextIndex = remainingLayers.length === 0
-      ? 0
-      : Math.min(nextIndex, remainingLayers.length - 1);
+    const { layers, selectedIndex } = removeLayer(this.state.mapStyle.layers, this.state.selectedLayerIndex, pending.index);
 
     this.setState({
       pendingDeleteLayer: null,
-      selectedLayerIndex: nextIndex,
-      selectedLayerOriginalId: remainingLayers[nextIndex]?.id,
+      selectedLayerIndex: selectedIndex,
+      selectedLayerOriginalId: layers[selectedIndex]?.id,
     });
-    this.onLayersChange(remainingLayers);
+    this.onLayersChange(layers);
   };
 
   openAddLayer = () => {
@@ -628,44 +612,19 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onLayerCopy = (index: number) => {
-    const layers = this.state.mapStyle.layers;
-    const changedLayers = layers.slice(0);
-
-    const clonedLayer = cloneDeep(changedLayers[index]);
-    clonedLayer.id = clonedLayer.id + "-copy";
-    changedLayers.splice(index, 0, clonedLayer);
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(duplicateLayer(this.state.mapStyle.layers, index));
   };
 
   onLayerVisibilityToggle = (index: number) => {
-    const layers = this.state.mapStyle.layers;
-    const changedLayers = layers.slice(0);
-
-    const layer = { ...changedLayers[index] };
-    const changedLayout = "layout" in layer ? { ...layer.layout } : {};
-    changedLayout.visibility = changedLayout.visibility === "none" ? "visible" : "none";
-
-    layer.layout = changedLayout;
-    changedLayers[index] = layer;
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(toggleLayerVisibility(this.state.mapStyle.layers, index));
   };
 
-
   onLayerIdChange = (index: number, _oldId: string, newId: string) => {
-    const changedLayers = this.state.mapStyle.layers.slice(0);
-    changedLayers[index] = {
-      ...changedLayers[index],
-      id: newId
-    };
-
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(renameLayer(this.state.mapStyle.layers, index, newId));
   };
 
   onLayerChanged = (index: number, layer: LayerSpecification) => {
-    const changedLayers = this.state.mapStyle.layers.slice(0);
-    changedLayers[index] = layer;
-
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(replaceLayer(this.state.mapStyle.layers, index, layer));
   };
 
   setMapState = (newState: MapState) => {
