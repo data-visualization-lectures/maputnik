@@ -28,6 +28,7 @@
 - Allow keyboard reordering of layers in the layer list and use unique sortable IDs so duplicate layer IDs do not break drag-and-drop
 - Remove the desktop CLI (`desktop/`), its release assets, and the Docker image: this project is only provided as a web app
 - Move the keyboard shortcut handling out of the `App` component into `libs/app-shortcuts`
+- Remove the unused `cors` and `@types/cors` development dependencies
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
@@ -60,6 +61,7 @@
 - Fixed headers in left panes (Layers list and Layer editor) to remain visible when scrolling
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
+- Sync translation keys across all languages: add missing strings and remove unused ones
 - _...Add new stuff here..._
 
 ## 3.0.0
