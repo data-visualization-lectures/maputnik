@@ -27,6 +27,7 @@
 - Open the layer editor when a layer is picked from the list on narrow screens, with a button to go back to the layers list
 - Allow keyboard reordering of layers in the layer list and use unique sortable IDs so duplicate layer IDs do not break drag-and-drop
 - Remove the desktop CLI (`desktop/`), its release assets, and the Docker image: this project is only provided as a web app
+- Move the keyboard shortcut handling out of the `App` component into `libs/app-shortcuts`
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
