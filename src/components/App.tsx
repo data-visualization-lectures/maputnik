@@ -20,15 +20,7 @@ import AppToolbar, { type MapState } from "./AppToolbar";
 import AppLayout, {type AppLayoutHandle} from "./AppLayout";
 import MessagePanel from "./AppMessagePanel";
 
-import ModalSettings from "./modals/ModalSettings";
-import ModalExport from "./modals/ModalExport";
-import ModalSources from "./modals/ModalSources";
-import ModalOpen from "./modals/ModalOpen";
-import ModalShortcuts from "./modals/ModalShortcuts";
-import ModalDebug from "./modals/ModalDebug";
-import ModalGlobalState from "./modals/ModalGlobalState";
-import ModalAdd from "./modals/ModalAdd";
-import ModalConfirm from "./modals/ModalConfirm";
+import AppModals from "./AppModals";
 import EmptyLayersState from "./EmptyLayersState";
 
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
@@ -1035,74 +1027,32 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     /> : undefined;
 
 
-    const modals = <div>
-      <ModalDebug
-        renderer={this._getRenderer()}
-        maplibreGlDebugOptions={this.state.maplibreGlDebugOptions}
-        openlayersDebugOptions={this.state.openlayersDebugOptions}
-        onChangeMaplibreGlDebug={this.onChangeMaplibreGlDebug}
-        onChangeOpenlayersDebug={this.onChangeOpenlayersDebug}
-        isOpen={this.state.isOpen.debug}
-        onOpenToggle={() => this.setModal("debug", false)}
-        mapView={this.state.mapView}
-      />
-      <ModalShortcuts
-        isOpen={this.state.isOpen.shortcuts}
-        onOpenToggle={() => this.setModal("shortcuts", false)}
-      />
-      <ModalSettings
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        onChangeMetadataProperty={this.onChangeMetadataProperty}
-        isOpen={this.state.isOpen.settings}
-        onOpenToggle={() => this.setModal("settings", false)}
-      />
-      <ModalExport
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.export}
-        onOpenToggle={() => this.setModal("export", false)}
-        fileHandle={this.state.fileHandle}
-        onSetFileHandle={this.onSetFileHandle}
-      />
-      <ModalOpen
-        isOpen={this.state.isOpen.open}
-        onStyleOpen={this.openStyle}
-        onOpenToggle={() => this.setModal("open", false)}
-        fileHandle={this.state.fileHandle}
-      />
-      <ModalSources
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.sources}
-        onOpenToggle={() => this.setModal("sources", false)}
-      />
-      <ModalGlobalState
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.globalState}
-        onOpenToggle={() => this.setModal("globalState", false)}
-      />
-      <ModalAdd
-        key={this.state.addLayerModalKey}
-        layers={layers}
-        sources={this.state.sources}
-        isOpen={this.state.isAddLayerOpen}
-        onOpenToggle={this.closeAddLayer}
-        onLayersChange={this.onLayersChange}
-      />
-      <ModalConfirm
-        data-wd-key="modal:confirm-delete"
-        isOpen={!!pendingDelete}
-        title={t("Delete this layer?")}
-        message={t("This will remove {{layerId}}. You can undo this action afterwards.", {
-          layerId: pendingDelete?.id || "",
-        })}
-        confirmLabel={t("Delete")}
-        onCancel={this.cancelLayerDestroy}
-        onConfirm={this.confirmLayerDestroy}
-      />
-    </div>;
+    const modals = <AppModals
+      t={t}
+      isOpen={this.state.isOpen}
+      onCloseModal={(name) => this.setModal(name, false)}
+      mapStyle={this.state.mapStyle}
+      onStyleChanged={this.onStyleChanged}
+      onChangeMetadataProperty={this.onChangeMetadataProperty}
+      onStyleOpen={this.openStyle}
+      fileHandle={this.state.fileHandle}
+      onSetFileHandle={this.onSetFileHandle}
+      renderer={this._getRenderer()}
+      mapView={this.state.mapView}
+      maplibreGlDebugOptions={this.state.maplibreGlDebugOptions}
+      openlayersDebugOptions={this.state.openlayersDebugOptions}
+      onChangeMaplibreGlDebug={this.onChangeMaplibreGlDebug}
+      onChangeOpenlayersDebug={this.onChangeOpenlayersDebug}
+      addLayerModalKey={this.state.addLayerModalKey}
+      layers={layers}
+      sources={this.state.sources}
+      isAddLayerOpen={this.state.isAddLayerOpen}
+      onCloseAddLayer={this.closeAddLayer}
+      onLayersChange={this.onLayersChange}
+      pendingDeleteLayer={pendingDelete}
+      onCancelLayerDestroy={this.cancelLayerDestroy}
+      onConfirmLayerDestroy={this.confirmLayerDestroy}
+    />;
 
     return <AppLayout
       ref={this.layoutRef}
