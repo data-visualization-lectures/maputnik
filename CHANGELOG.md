@@ -30,6 +30,7 @@
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
+- Keep a modal closed when its close button is activated twice, and restore open modals from the URL only once at startup so a slow first style can not reopen a modal that was just closed
 
 - Fix TypeScript errors in the Protomaps proxy, expression builder, and modal Cypress spec, and fix indentation lint errors in `src/config`
 - Run the type check again as part of `npm run build`

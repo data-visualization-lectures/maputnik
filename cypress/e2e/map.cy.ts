@@ -33,6 +33,8 @@ describe("map", () => {
   describe("popup", () => {
     beforeEach(() => {
       when.setStyle("rectangles");
+      // The toolbar shows before the requested style arrives; a click on the still empty map opens no popup
+      then(get.elementByTestId("layer-list-item:rectangles")).shouldBeVisible();
     });
     it("should open on feature click", () => {
       when.clickCenter("maplibre:map");
