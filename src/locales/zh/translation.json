@@ -45,7 +45,7 @@
   "Exponential": "指数",
   "Condition": "条件",
   "Revert is only available for get or literal expressions": "仅 get 或 literal 表达式可以还原",
-  "Layer <1>{formatLayerId(layerId)}</1>: {parsed.data.message}": "图层<1>{formatLayerId(layerId)}</1>: {parsed.data.message}",
+  "Layer <1>{{layerId}}</1>: {{message}}": "图层<1>{{layerId}}</1>: {{message}}",
   "switch to layer": "切换到图层",
   "Map": "地图",
   "Inspect": "检查",

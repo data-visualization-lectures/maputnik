@@ -45,7 +45,7 @@
   "Exponential": "Exponentiell",
   "Condition": "Bedingung",
   "Revert is only available for get or literal expressions": "Zurücksetzen ist nur für get- oder literal-Ausdrücke möglich",
-  "Layer <1>{formatLayerId(layerId)}</1>: {parsed.data.message}": "Ebene <1>{formatLayerId(layerId)}</1>: {parsed.data.message}",
+  "Layer <1>{{layerId}}</1>: {{message}}": "Ebene <1>{{layerId}}</1>: {{message}}",
   "switch to layer": "zur Ebene wechseln",
   "Map": "Karte",
   "Inspect": "Untersuchen",
