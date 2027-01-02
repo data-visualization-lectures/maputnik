@@ -5,22 +5,16 @@ import { setFetchAccessToken } from "./access-token-url";
 export type SourcesWithLayers = { [key: string]: SourceSpecification & { layers: string[] } };
 
 /**
- * Builds the list of sources with the layer IDs of each vector source.
- * Vector sources with a URL are fetched one after another, the others reuse the current entry.
- * It takes getters because the style and the sources can change while a source is being fetched.
+ * Builds the list of sources of a style with the layer IDs of each vector source.
+ * Vector sources with a URL are fetched one after another.
+ * It works on the style it was given, even if another one is opened while a source is being fetched.
+ * The caller decides whether the result still applies.
  */
-export async function fetchSourceLayers(
-  getMapStyle: () => StyleSpecification,
-  getSources: () => SourcesWithLayers
-): Promise<SourcesWithLayers> {
+export async function fetchSourceLayers(mapStyle: StyleSpecification): Promise<SourcesWithLayers> {
   const sourceList: SourcesWithLayers = {};
-  for (const key of Object.keys(getMapStyle().sources)) {
-    const source = getMapStyle().sources[key];
+  for (const [key, source] of Object.entries(mapStyle.sources)) {
     if (source.type !== "vector" || !("url" in source)) {
-      sourceList[key] = getSources()[key] || { ...getMapStyle().sources[key] };
-      if (sourceList[key].layers === undefined) {
-        sourceList[key].layers = [];
-      }
+      sourceList[key] = { ...source, layers: [] };
     } else {
       sourceList[key] = {
         type: source.type,
@@ -30,7 +24,7 @@ export async function fetchSourceLayers(
       let url = source.url;
 
       try {
-        url = setFetchAccessToken(url!, getMapStyle());
+        url = setFetchAccessToken(url!, mapStyle);
       } catch (err) {
         console.warn("Failed to setFetchAccessToken: ", err);
       }

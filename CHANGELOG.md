@@ -74,6 +74,7 @@
 - Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
+- Fix the source and source layer choices showing those of a previously opened or edited style when its TileJSON arrives late or a source definition changes, and an error when switching styles while sources are loading
 - Translate the "Layer" line of the error panel, and stop the `m` shortcut from throwing with the OpenLayers renderer
 - _...Add new stuff here..._
 
