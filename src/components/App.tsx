@@ -286,6 +286,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
   onUndo = () => {
     const activeStyle = this.styleSession.undo();
+    if (!activeStyle) return;
 
     const messages = undoMessages(this.state.mapStyle, activeStyle);
     this.onStyleChanged(activeStyle, { addRevision: false });
@@ -296,6 +297,8 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
   onRedo = () => {
     const activeStyle = this.styleSession.redo();
+    if (!activeStyle) return;
+
     const messages = redoMessages(this.state.mapStyle, activeStyle);
     this.onStyleChanged(activeStyle, { addRevision: false });
     this.setState({

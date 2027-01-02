@@ -185,11 +185,22 @@ describe("StyleSession", () => {
 
       expect(session.undo()).toBe(a);
       expect([session.canUndo, session.canRedo]).toEqual([false, true]);
-      expect(session.undo()).toBe(a);
+      expect(session.undo()).toBeNull();
 
       expect(session.redo()).toBe(b);
       expect([session.canUndo, session.canRedo]).toEqual([true, false]);
-      expect(session.redo()).toBe(b);
+      expect(session.redo()).toBeNull();
+    });
+
+    it("returns no style when there is no history", () => {
+      expect(session.undo()).toBeNull();
+      expect(session.redo()).toBeNull();
+
+      // The first style is the start of the history, not a change to undo.
+      session.record(a, editOpts);
+
+      expect(session.undo()).toBeNull();
+      expect(session.redo()).toBeNull();
     });
 
     it("leaves saving the restored style to the caller", async () => {
@@ -198,7 +209,7 @@ describe("StyleSession", () => {
       session.record(a, editOpts);
       session.record(b, editOpts);
 
-      const restored = session.undo();
+      const restored = session.undo()!;
       expect(savedStyle()).toEqual(b);
 
       session.record(restored, {addRevision: false, save: true});
