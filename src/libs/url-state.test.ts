@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi, type MockInstance} from "vitest";
 import hash from "string-hash";
 import {type StyleSpecification} from "maplibre-gl";
-import {buildUrl, readModals, readSelectedLayer, readView, type UrlState} from "./url-state";
+import {buildModalUrl, buildUrl, readModals, readSelectedLayer, readView, type UrlState} from "./url-state";
 
 const mapStyle: StyleSpecification = {
   version: 8,
@@ -52,6 +52,24 @@ describe("buildUrl", () => {
     const url = new URL(buildUrl(`${base}?style=a.json#3/1/2`, state));
     expect(url.searchParams.get("style")).toBe("a.json");
     expect(url.hash).toBe("#3/1/2");
+  });
+});
+
+describe("buildModalUrl", () => {
+  it("writes the open modals and leaves view, layer and the rest alone", () => {
+    const url = new URL(buildModalUrl(`${base}?view=inspect&layer=-~1&style=a.json#3/1/2`, {settings: true, open: false, debug: true}));
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      view: "inspect",
+      layer: "-~1",
+      style: "a.json",
+      modal: "settings,debug",
+    });
+    expect(url.hash).toBe("#3/1/2");
+  });
+
+  it("removes only modal when none is open", () => {
+    const url = new URL(buildModalUrl(`${base}?view=inspect&layer=-~1&modal=open`, {settings: false, open: false}));
+    expect(Object.fromEntries(url.searchParams)).toEqual({view: "inspect", layer: "-~1"});
   });
 });
 

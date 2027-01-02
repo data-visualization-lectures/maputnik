@@ -14,10 +14,7 @@ function hashStyle(mapStyle: StyleSpecification): number {
   return hash(JSON.stringify(mapStyle));
 }
 
-export function buildUrl(href: string, {mapStyle, mapState, isOpen, selectedLayerIndex}: UrlState): string {
-  const url = new URL(href);
-  url.searchParams.set("layer", `${hashStyle(mapStyle)}~${selectedLayerIndex}`);
-
+function setModalParam(url: URL, isOpen: UrlState["isOpen"]): void {
   const openModals = Object.entries(isOpen)
     .map(([key, val]) => (val === true ? key : null))
     .filter(val => val !== null);
@@ -28,6 +25,19 @@ export function buildUrl(href: string, {mapStyle, mapState, isOpen, selectedLaye
   else {
     url.searchParams.delete("modal");
   }
+}
+
+/** Writes the open modals only, leaving the rest of the URL as it is. */
+export function buildModalUrl(href: string, isOpen: UrlState["isOpen"]): string {
+  const url = new URL(href);
+  setModalParam(url, isOpen);
+  return url.href;
+}
+
+export function buildUrl(href: string, {mapStyle, mapState, isOpen, selectedLayerIndex}: UrlState): string {
+  const url = new URL(href);
+  url.searchParams.set("layer", `${hashStyle(mapStyle)}~${selectedLayerIndex}`);
+  setModalParam(url, isOpen);
 
   // Other map states (the `filter-*` ones) leave `view` as it is.
   if (mapState === "map") {
