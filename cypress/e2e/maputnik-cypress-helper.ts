@@ -18,7 +18,9 @@ export default class MaputnikCypressHelper {
       this.helper.get.elementByTestId(element).realMouseDown({ button: "left", position: "center" });
       this.helper.get.elementByTestId(element).realMouseMove(0, 10, { position: "center" });
       this.helper.get.elementByTestId(targetElement).realMouseMove(0, 0, { position: "center" });
-      this.helper.when.wait(1);
+      // The list moves the target aside once it has registered the drag over it (until then its offset is 0px).
+      // Releasing before that drops the element back where it started.
+      this.helper.get.elementByTestId(targetElement).should("have.attr", "style").and("match", /translate3d\([^,]+, -?[1-9]/);
       this.helper.get.elementByTestId(targetElement).realMouseUp();
     },
     reorderLayerWithKeyboard: (handleTestId: string, arrowPresses: number) => {
