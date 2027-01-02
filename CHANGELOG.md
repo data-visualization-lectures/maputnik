@@ -30,6 +30,7 @@
 - Move style validation out of the `App` component into a tested helper, with no change in behavior
 - Move the API key replacement and the source metadata fetching out of `App.tsx` into `src/libs`, without changing behavior
 - Move layer operation logic from the App component into tested pure functions
+- Move the URL state calculations out of `App.tsx` into tested pure functions
 - Add regression tests for the startup behavior: restoring state from the URL, and modals and edits while the first style is still loading
 - Make the layer drag-and-drop E2E test wait for the list to register the drag before dropping
 - Remove the unused `cors` and `@types/cors` development dependencies

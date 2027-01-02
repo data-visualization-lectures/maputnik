@@ -1,8 +1,6 @@
 import React from "react";
-import cloneDeep from "lodash.clonedeep";
 import buffer from "buffer";
 import get from "lodash.get";
-import hash from "string-hash";
 import { type Map, type LayerSpecification, type StyleSpecification } from "maplibre-gl";
 import latest from "@maplibre/maplibre-gl-style-spec/dist/latest.json";
 
@@ -42,6 +40,7 @@ import { type MapOptions } from "maplibre-gl";
 import { type MappedError, type OnStyleChangedOpts, type StyleSpecificationWithId } from "../libs/definitions";
 import { isLetterShortcutBlocked, isModifierUndoBlocked } from "../libs/keyboard";
 import generateUniqueId from "../libs/document-uid";
+import { buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
 import { withTranslation, type WithTranslation } from "react-i18next";
 
 // Buffer must be defined globally for @maplibre/maplibre-gl-style-spec validate() function to succeed.
@@ -606,40 +605,15 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   setStateInUrl = () => {
     const { mapState, mapStyle, isOpen } = this.state;
     const { selectedLayerIndex } = this.state;
-    const url = new URL(location.href);
-    const hashVal = hash(JSON.stringify(mapStyle));
-    url.searchParams.set("layer", `${hashVal}~${selectedLayerIndex}`);
-
-    const openModals = Object.entries(isOpen)
-      .map(([key, val]) => (val === true ? key : null))
-      .filter(val => val !== null);
-
-    if (openModals.length > 0) {
-      url.searchParams.set("modal", openModals.join(","));
-    }
-    else {
-      url.searchParams.delete("modal");
-    }
-
-    if (mapState === "map") {
-      url.searchParams.delete("view");
-    }
-    else if (mapState === "inspect") {
-      url.searchParams.set("view", "inspect");
-    }
-
-    history.replaceState({ selectedLayerIndex }, "Maputnik", url.href);
+    const url = buildUrl(location.href, { mapStyle, mapState, isOpen, selectedLayerIndex });
+    history.replaceState({ selectedLayerIndex }, "Maputnik", url);
   };
 
   restoreModalsFromUrl = () => {
-    const modalParam = new URL(location.href).searchParams.get("modal");
-    if (!modalParam) {
+    const modalObj = readModals(location.href);
+    if (!modalObj) {
       return;
     }
-    const modalObj: { [key: string]: boolean } = {};
-    modalParam.split(",").forEach(modalName => {
-      modalObj[modalName] = true;
-    });
 
     this.setState((prevState) => ({
       isOpen: {
@@ -650,39 +624,19 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   getInitialStateFromUrl = (mapStyle: StyleSpecification) => {
-    const url = new URL(location.href);
+    const href = location.href;
 
-    const view = url.searchParams.get("view");
-    if (view && view !== "") {
+    const view = readView(href);
+    if (view) {
       this.setMapState(view as MapState);
     }
 
-    const path = url.searchParams.get("layer");
-    if (path) {
-      try {
-        const parts = path.split("~");
-        const [hashVal, selectedLayerIndex] = [
-          parts[0],
-          parseInt(parts[1], 10),
-        ];
-
-        let valid = true;
-        if (hashVal !== "-") {
-          const currentHashVal = hash(JSON.stringify(mapStyle));
-          if (currentHashVal !== parseInt(hashVal, 10)) {
-            valid = false;
-          }
-        }
-        if (valid) {
-          this.setState({
-            selectedLayerIndex,
-            selectedLayerOriginalId: mapStyle.layers[selectedLayerIndex].id,
-          });
-        }
-      }
-      catch (err) {
-        console.warn(err);
-      }
+    const selectedLayerIndex = readSelectedLayer(href, mapStyle);
+    if (selectedLayerIndex !== undefined) {
+      this.setState({
+        selectedLayerIndex,
+        selectedLayerOriginalId: mapStyle.layers[selectedLayerIndex].id,
+      });
     }
   };
 
