@@ -152,7 +152,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
           );
         },
         focusMap: () => {
-          (document.querySelector(".maplibregl-canvas") as HTMLCanvasElement).focus();
+          document.querySelector<HTMLCanvasElement>(".maplibregl-canvas")?.focus();
         },
       },
     }));

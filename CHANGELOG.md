@@ -74,6 +74,7 @@
 - Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
+- Translate the "Layer" line of the error panel, and stop the `m` shortcut from throwing with the OpenLayers renderer
 - _...Add new stuff here..._
 
 ## 3.0.0
