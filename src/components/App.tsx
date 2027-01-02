@@ -23,8 +23,7 @@ import { fetchSourceLayers, type SourcesWithLayers } from "../libs/source-layers
 import { undoMessages, redoMessages } from "../libs/diffmessage";
 import { duplicateLayer, moveLayer, removeLayer, renameLayer, replaceLayer, toggleLayerVisibility } from "../libs/layer";
 import { validateStyle } from "../libs/style-validation";
-import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
-import { RevisionStore } from "../libs/revisions";
+import { StyleSession } from "../libs/store/style-session";
 import LayerWatcher from "../libs/layerwatcher";
 import { tokens } from "../config/tokens";
 import isEqual from "lodash.isequal";
@@ -96,10 +95,7 @@ type AppState = {
 };
 
 class AppInternal extends React.Component<WithTranslation, AppState> {
-  revisionStore: RevisionStore;
-  styleStore: IStyleStore | null = null;
-  // True once the style was changed by anything other than the initial load
-  styleEdited = false;
+  styleSession = new StyleSession();
   layerWatcher: LayerWatcher;
   layoutRef = React.createRef<AppLayoutHandle>();
 
@@ -112,7 +108,6 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   constructor(props: any) {
     super(props);
 
-    this.revisionStore = new RevisionStore();
     this.configureKeyboardShortcuts();
 
     this.state = {
@@ -189,19 +184,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     // Before waiting for the first style: by the time it arrives the user may already
     // have opened or closed a modal, and the URL must not undo that.
     this.restoreModalsFromUrl();
-    this.styleStore = await createStyleStore((mapStyle, opts) => this.onStyleChanged(mapStyle, opts), {
-      onStoreCreated: (styleStore) => { this.styleStore = styleStore; },
-      isStyleEdited: () => this.styleEdited,
-    });
+    await this.styleSession.open(this.onStyleChanged);
     window.addEventListener("keydown", this.handleKeyPress);
   }
 
   componentWillUnmount() {
     window.removeEventListener("keydown", this.handleKeyPress);
-  }
-
-  saveStyle(snapshotStyle: StyleSpecificationWithId) {
-    this.styleStore?.save(snapshotStyle);
   }
 
   updateFonts(urlTemplate: string) {
@@ -250,9 +238,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       ...opts,
     };
 
-    if (!opts.initialLoad && opts.save) {
-      this.styleEdited = true;
-    }
+    this.styleSession.trackEdit(opts);
 
     // For the style object, find the urls that has "{key}" and insert the correct API keys
     // Without this, going from e.g. MapTiler to OpenLayers and back will lose the maptlier key.
@@ -271,19 +257,14 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       this.updateIcons(newStyle.sprite as string);
     }
 
-    if (opts.addRevision) {
-      this.revisionStore.addRevision(newStyle);
-    }
-    if (opts.save) {
-      this.saveStyle(newStyle);
-    }
+    this.styleSession.record(newStyle, opts);
 
     this.setState({
       mapStyle: newStyle,
       dirtyMapStyle: dirtyMapStyle,
       errors: errors,
-      canUndo: this.revisionStore.canUndo,
-      canRedo: this.revisionStore.canRedo,
+      canUndo: this.styleSession.canUndo,
+      canRedo: this.styleSession.canRedo,
     }, () => {
       this.fetchSources();
       this.setStateInUrl();
@@ -292,7 +273,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onUndo = () => {
-    const activeStyle = this.revisionStore.undo();
+    const activeStyle = this.styleSession.undo();
 
     const messages = undoMessages(this.state.mapStyle, activeStyle);
     this.onStyleChanged(activeStyle, { addRevision: false });
@@ -302,7 +283,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onRedo = () => {
-    const activeStyle = this.revisionStore.redo();
+    const activeStyle = this.styleSession.redo();
     const messages = redoMessages(this.state.mapStyle, activeStyle);
     this.onStyleChanged(activeStyle, { addRevision: false });
     this.setState({
