@@ -31,7 +31,7 @@ import { type MapOptions } from "maplibre-gl";
 import { type MappedError, type OnStyleChangedOpts, type StyleSpecificationWithId } from "../libs/definitions";
 import { createLetterShortcutHandler, createUndoRedoHandler } from "../libs/app-shortcuts";
 import generateUniqueId from "../libs/document-uid";
-import { buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
+import { buildModalUrl, buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
 import { initialModalState, restoreModals, setModalOpen, toggleModalOpen, type ModalName, type ModalState } from "../libs/modal-state";
 import { withTranslation, type WithTranslation } from "react-i18next";
 
@@ -471,6 +471,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     history.replaceState({ selectedLayerIndex }, "Maputnik", url);
   };
 
+  // Modals can change before the first style arrives. `view` and `layer` are only read
+  // from the URL at that point, so a modal change must not overwrite them.
+  setModalsInUrl = () => {
+    history.replaceState(history.state, "Maputnik", buildModalUrl(location.href, this.state.isOpen));
+  };
+
   restoreModalsFromUrl = () => {
     const modalObj = readModals(location.href);
     if (!modalObj) {
@@ -511,13 +517,13 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     // Updater form: another modal change may still be pending (closing a modal is deferred)
     this.setState((prevState) => ({
       isOpen: setModalOpen(prevState.isOpen, modalName, value)
-    }), this.setStateInUrl);
+    }), this.setModalsInUrl);
   }
 
   toggleModal(modalName: ModalName) {
     this.setState((prevState) => ({
       isOpen: toggleModalOpen(prevState.isOpen, modalName)
-    }), this.setStateInUrl);
+    }), this.setModalsInUrl);
   }
 
   onSetFileHandle = (fileHandle: FileSystemFileHandle | null) => {
