@@ -71,9 +71,11 @@
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
 - Sync translation keys across all languages: add missing strings and remove unused ones
+- Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
 - Fix the font and icon name suggestions getting lost or showing another style's names when switching styles or when both lists load at once, and an unhandled error for an invalid `glyphs` URL
+- Translate the "Layer" line of the error panel, and stop the `m` shortcut from throwing with the OpenLayers renderer
 - _...Add new stuff here..._
 
 ## 3.0.0
