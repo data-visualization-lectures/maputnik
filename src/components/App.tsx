@@ -32,6 +32,7 @@ import { type MappedError, type OnStyleChangedOpts, type StyleSpecificationWithI
 import { createLetterShortcutHandler, createUndoRedoHandler } from "../libs/app-shortcuts";
 import generateUniqueId from "../libs/document-uid";
 import { buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
+import { initialModalState, restoreModals, setModalOpen, toggleModalOpen, type ModalName, type ModalState } from "../libs/modal-state";
 import { withTranslation, type WithTranslation } from "react-i18next";
 
 // Buffer must be defined globally for @maplibre/maplibre-gl-style-spec validate() function to succeed.
@@ -76,16 +77,7 @@ type AppState = {
     debugToolbox: boolean,
   },
   mapState: MapState
-  isOpen: {
-    settings: boolean
-    sources: boolean
-    open: boolean
-    shortcuts: boolean
-    export: boolean
-    debug: boolean
-    globalState: boolean
-    codeEditor: boolean
-  }
+  isOpen: ModalState
   fileHandle: FileSystemFileHandle | null
   canUndo: boolean
   canRedo: boolean
@@ -126,16 +118,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
           lat: 0,
         },
       },
-      isOpen: {
-        settings: false,
-        sources: false,
-        open: false,
-        shortcuts: false,
-        export: false,
-        debug: false,
-        globalState: false,
-        codeEditor: false
-      },
+      isOpen: initialModalState(),
       maplibreGlDebugOptions: {
         showTileBoundaries: false,
         showCollisionBoxes: false,
@@ -495,10 +478,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     }
 
     this.setState((prevState) => ({
-      isOpen: {
-        ...prevState.isOpen,
-        ...modalObj,
-      }
+      isOpen: restoreModals(prevState.isOpen, modalObj)
     }));
   };
 
@@ -527,22 +507,16 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     }, this.setStateInUrl);
   };
 
-  setModal(modalName: keyof AppState["isOpen"], value: boolean) {
+  setModal(modalName: ModalName, value: boolean) {
     // Updater form: another modal change may still be pending (closing a modal is deferred)
     this.setState((prevState) => ({
-      isOpen: {
-        ...prevState.isOpen,
-        [modalName]: value
-      }
+      isOpen: setModalOpen(prevState.isOpen, modalName, value)
     }), this.setStateInUrl);
   }
 
-  toggleModal(modalName: keyof AppState["isOpen"]) {
+  toggleModal(modalName: ModalName) {
     this.setState((prevState) => ({
-      isOpen: {
-        ...prevState.isOpen,
-        [modalName]: !prevState.isOpen[modalName]
-      }
+      isOpen: toggleModalOpen(prevState.isOpen, modalName)
     }), this.setStateInUrl);
   }
 
@@ -583,7 +557,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       onStyleChanged={this.onStyleChanged}
       onStyleOpen={this.onStyleChanged}
       onSetMapState={this.setMapState}
-      onToggleModal={(modal: keyof AppState["isOpen"]) => this.toggleModal(modal)}
+      onToggleModal={(modal: ModalName) => this.toggleModal(modal)}
       onUndo={this.onUndo}
       onRedo={this.onRedo}
       canUndo={this.state.canUndo}

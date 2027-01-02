@@ -37,6 +37,7 @@
 - Make the layer drag-and-drop E2E test wait for the list to register the drag before dropping
 - Remove the unused `cors` and `@types/cors` development dependencies
 - Move the saving and the undo/redo history of the style out of `App.tsx` into a tested `StyleSession` class, without changing behavior
+- Move the modal open/close state calculations out of the `App` component into tested helpers, with no change in behavior
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes
