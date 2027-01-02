@@ -27,6 +27,12 @@
 - Open the layer editor when a layer is picked from the list on narrow screens, with a button to go back to the layers list
 - Allow keyboard reordering of layers in the layer list and use unique sortable IDs so duplicate layer IDs do not break drag-and-drop
 - Remove the desktop CLI (`desktop/`), its release assets, and the Docker image: this project is only provided as a web app
+- Move style validation out of the `App` component into a tested helper, with no change in behavior
+- Move the API key replacement and the source metadata fetching out of `App.tsx` into `src/libs`, without changing behavior
+- Move layer operation logic from the App component into tested pure functions
+- Move the URL state calculations out of `App.tsx` into tested pure functions
+- Move the keyboard shortcut handling out of the `App` component into `libs/app-shortcuts`
+- Move the rendering of the modals out of `App.tsx` into a stateless `AppModals` component
 - Add regression tests for the startup behavior: restoring state from the URL, and modals and edits while the first style is still loading
 - Make the layer drag-and-drop E2E test wait for the list to register the drag before dropping
 - Remove the unused `cors` and `@types/cors` development dependencies

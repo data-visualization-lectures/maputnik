@@ -1,14 +1,7 @@
 import React from "react";
-import cloneDeep from "lodash.clonedeep";
-import clamp from "lodash.clamp";
 import buffer from "buffer";
 import get from "lodash.get";
-import { unset } from "lodash";
-import { arrayMoveMutable } from "array-move";
-import hash from "string-hash";
-import { PMTiles } from "pmtiles";
-import { type Map, type LayerSpecification, type StyleSpecification, type ValidationError, type SourceSpecification } from "maplibre-gl";
-import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { type Map, type LayerSpecification, type StyleSpecification } from "maplibre-gl";
 import latest from "@maplibre/maplibre-gl-style-spec/dist/latest.json";
 
 import MapMaplibreGl from "./MapMaplibreGl";
@@ -20,21 +13,16 @@ import AppToolbar, { type MapState } from "./AppToolbar";
 import AppLayout, {type AppLayoutHandle} from "./AppLayout";
 import MessagePanel from "./AppMessagePanel";
 
-import ModalSettings from "./modals/ModalSettings";
-import ModalExport from "./modals/ModalExport";
-import ModalSources from "./modals/ModalSources";
-import ModalOpen from "./modals/ModalOpen";
-import ModalShortcuts from "./modals/ModalShortcuts";
-import ModalDebug from "./modals/ModalDebug";
-import ModalGlobalState from "./modals/ModalGlobalState";
-import ModalAdd from "./modals/ModalAdd";
-import ModalConfirm from "./modals/ModalConfirm";
+import AppModals from "./AppModals";
 import EmptyLayersState from "./EmptyLayersState";
 
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
+import { applyAccessTokens } from "../libs/access-token-url";
+import { fetchSourceLayers, type SourcesWithLayers } from "../libs/source-layers";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
-import { selectedIndexAfterMove } from "../libs/layer";
+import { duplicateLayer, moveLayer, removeLayer, renameLayer, replaceLayer, toggleLayerVisibility } from "../libs/layer";
+import { validateStyle } from "../libs/style-validation";
 import { createStyleStore, type IStyleStore } from "../libs/store/style-store-factory";
 import { RevisionStore } from "../libs/revisions";
 import LayerWatcher from "../libs/layerwatcher";
@@ -42,40 +30,13 @@ import { tokens } from "../config/tokens";
 import isEqual from "lodash.isequal";
 import { type MapOptions } from "maplibre-gl";
 import { type MappedError, type OnStyleChangedOpts, type StyleSpecificationWithId } from "../libs/definitions";
-import { isLetterShortcutBlocked, isModifierUndoBlocked } from "../libs/keyboard";
+import { createLetterShortcutHandler, createUndoRedoHandler } from "../libs/app-shortcuts";
 import generateUniqueId from "../libs/document-uid";
+import { buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
 import { withTranslation, type WithTranslation } from "react-i18next";
 
 // Buffer must be defined globally for @maplibre/maplibre-gl-style-spec validate() function to succeed.
 window.Buffer = buffer.Buffer;
-
-function setFetchAccessToken(url: string, mapStyle: StyleSpecification) {
-  const matchesTilehosting = url.match(/\.tilehosting\.com/);
-  const matchesMaptiler = url.match(/\.maptiler\.com/);
-  const matchesThunderforest = url.match(/\.thunderforest\.com/);
-  const matchesLocationIQ = url.match(/\.locationiq\.com/);
-  if (matchesTilehosting || matchesMaptiler) {
-    const accessToken = style.getAccessToken("openmaptiles", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken).replace("get_your_own_OpIi9ZULNHzrESv6T2vL", accessToken);
-    }
-  }
-  else if (matchesThunderforest) {
-    const accessToken = style.getAccessToken("thunderforest", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken);
-    }
-  }
-  else if (matchesLocationIQ) {
-    const accessToken = style.getAccessToken("locationiq", mapStyle, { allowFallback: true });
-    if (accessToken) {
-      return url.replace("{key}", accessToken);
-    }
-  }
-  else {
-    return url;
-  }
-}
 
 function updateRootSpec(spec: any, fieldName: string, newValues: any) {
   return {
@@ -97,7 +58,7 @@ type AppState = {
   dirtyMapStyle?: StyleSpecification,
   selectedLayerIndex: number,
   selectedLayerOriginalId?: string,
-  sources: { [key: string]: SourceSpecification & { layers: string[] } },
+  sources: SourcesWithLayers,
   vectorLayers: {},
   spec: any,
   mapView: {
@@ -202,121 +163,27 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   }
 
   configureKeyboardShortcuts = () => {
-    const shortcuts = [
-      {
-        key: "?",
-        handler: () => {
-          this.toggleModal("shortcuts");
-        }
-      },
-      {
-        key: "o",
-        handler: () => {
-          this.toggleModal("open");
-        }
-      },
-      {
-        key: "e",
-        handler: () => {
-          this.toggleModal("export");
-        }
-      },
-      {
-        key: "d",
-        handler: () => {
-          this.toggleModal("sources");
-        }
-      },
-      {
-        key: "s",
-        handler: () => {
-          this.toggleModal("settings");
-        }
-      },
-      {
-        key: "g",
-        handler: () => {
-          this.toggleModal("globalState");
-        }
-      },
-      {
-        key: "i",
-        handler: () => {
+    document.body.addEventListener("keyup", createLetterShortcutHandler({
+      isShortcutsOpen: () => this.state.isOpen.shortcuts,
+      closeShortcuts: () => this.setModal("shortcuts", false),
+      actions: {
+        toggleModal: (modal) => this.toggleModal(modal),
+        toggleInspect: () => {
           this.setMapState(
             this.state.mapState === "map" ? "inspect" : "map"
           );
-        }
-      },
-      {
-        key: "m",
-        handler: () => {
+        },
+        focusMap: () => {
           (document.querySelector(".maplibregl-canvas") as HTMLCanvasElement).focus();
-        }
+        },
       },
-      {
-        key: "!",
-        handler: () => {
-          this.toggleModal("debug");
-        }
-      },
-    ];
-
-    document.body.addEventListener("keyup", (e) => {
-      if (e.key === "Escape") {
-        // Leave typing surfaces on Escape, but keep focus on controls such as a
-        // button that a closing popup or modal has just returned focus to.
-        if (isLetterShortcutBlocked(e.target)) {
-          (e.target as HTMLElement).blur();
-          document.body.focus();
-        }
-        return;
-      }
-
-      // Letter shortcuts are unmodified; modifier chords are handled in handleKeyPress.
-      if (e.ctrlKey || e.metaKey || e.altKey) {
-        return;
-      }
-
-      const blocked = isLetterShortcutBlocked(e.target) || isLetterShortcutBlocked(document.activeElement);
-      if (this.state.isOpen.shortcuts || !blocked) {
-        const shortcut = shortcuts.find((shortcut) => {
-          return (shortcut.key === e.key);
-        });
-
-        if (shortcut) {
-          this.setModal("shortcuts", false);
-          shortcut.handler();
-        }
-      }
-    });
+    }));
   };
 
-  handleKeyPress = (e: KeyboardEvent) => {
-    if (isModifierUndoBlocked(e.target) || isModifierUndoBlocked(document.activeElement)) {
-      return;
-    }
-
-    if (navigator.platform.toUpperCase().indexOf("MAC") >= 0) {
-      if (e.metaKey && e.shiftKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onRedo();
-      }
-      else if (e.metaKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onUndo();
-      }
-    }
-    else {
-      if (e.ctrlKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onUndo();
-      }
-      else if (e.ctrlKey && e.keyCode === 89) {
-        e.preventDefault();
-        this.onRedo();
-      }
-    }
-  };
+  handleKeyPress = createUndoRedoHandler({
+    onUndo: () => this.onUndo(),
+    onRedo: () => this.onRedo(),
+  });
 
   async componentDidMount() {
     // Before waiting for the first style: by the time it arrives the user may already
@@ -389,120 +256,13 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
     // For the style object, find the urls that has "{key}" and insert the correct API keys
     // Without this, going from e.g. MapTiler to OpenLayers and back will lose the maptlier key.
-
-    if (newStyle.glyphs && typeof newStyle.glyphs === "string") {
-      newStyle.glyphs = setFetchAccessToken(newStyle.glyphs, newStyle);
-    }
-
-    if (newStyle.sprite && typeof newStyle.sprite === "string") {
-      newStyle.sprite = setFetchAccessToken(newStyle.sprite, newStyle);
-    }
-
-    for (const [_sourceId, source] of Object.entries(newStyle.sources)) {
-      if (source && "url" in source && typeof source.url === "string") {
-        source.url = setFetchAccessToken(source.url, newStyle);
-      }
-    }
-
+    applyAccessTokens(newStyle);
 
     if (opts.initialLoad) {
       this.getInitialStateFromUrl(newStyle);
     }
 
-    const errors: ValidationError[] = validateStyleMin(newStyle) || [];
-    // The validate function doesn't give us errors for duplicate error with
-    // empty string for layer.id, manually deal with that here.
-    const layerErrors: (Error | ValidationError)[] = [];
-    if (newStyle && newStyle.layers) {
-      const foundLayers = new global.Map();
-      newStyle.layers.forEach((layer, index) => {
-        if (layer.id === "" && foundLayers.has(layer.id)) {
-          const error = new Error(
-            `layers[${index}]: duplicate layer id [empty_string], previously used`
-          );
-          layerErrors.push(error);
-        }
-        foundLayers.set(layer.id, true);
-      });
-    }
-
-    const mappedErrors: MappedError[] = layerErrors.concat(errors).map(error => {
-      // Special case: Duplicate layer id
-      const dupMatch = error.message.match(/layers\[(\d+)\]: (duplicate layer id "?(.*)"?, previously used)/);
-      if (dupMatch) {
-        const [, index, message] = dupMatch;
-        return {
-          message: error.message,
-          parsed: {
-            type: "layer",
-            data: {
-              index: parseInt(index, 10),
-              key: "id",
-              message,
-            }
-          }
-        };
-      }
-
-      // Special case: Invalid source
-      const invalidSourceMatch = error.message.match(/layers\[(\d+)\]: (source "(?:.*)" not found)/);
-      if (invalidSourceMatch) {
-        const [, index, message] = invalidSourceMatch;
-        return {
-          message: error.message,
-          parsed: {
-            type: "layer",
-            data: {
-              index: parseInt(index, 10),
-              key: "source",
-              message,
-            }
-          }
-        };
-      }
-
-      const layerMatch = error.message.match(/layers\[(\d+)\]\.(?:(\S+)\.)?(\S+): (.*)/);
-      if (layerMatch) {
-        const [, index, group, property, message] = layerMatch;
-        const key = (group && property) ? [group, property].join(".") : property;
-        return {
-          message: error.message,
-          parsed: {
-            type: "layer",
-            data: {
-              index: parseInt(index, 10),
-              key,
-              message
-            }
-          }
-        };
-      }
-      else {
-        return {
-          message: error.message,
-        };
-      }
-    });
-
-    let dirtyMapStyle: StyleSpecification | undefined = undefined;
-    if (errors.length > 0) {
-      dirtyMapStyle = cloneDeep(newStyle);
-
-      for (const error of errors) {
-        const { message } = error;
-        if (message) {
-          try {
-            const objPath = message.split(":")[0];
-            // Errors can be deply nested for example 'layers[0].filter[1][1][0]' we only care upto the property 'layers[0].filter'
-            const unsetPath = objPath.match(/^\S+?\[\d+\]\.[^[]+/)![0];
-            unset(dirtyMapStyle, unsetPath);
-          }
-          catch (err) {
-            console.warn(message + " " + err);
-          }
-        }
-      }
-    }
+    const { errors, dirtyMapStyle } = validateStyle(newStyle);
 
     if (newStyle.glyphs !== this.state.mapStyle.glyphs) {
       this.updateFonts(newStyle.glyphs as string);
@@ -521,7 +281,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     this.setState({
       mapStyle: newStyle,
       dirtyMapStyle: dirtyMapStyle,
-      errors: mappedErrors,
+      errors: errors,
       canUndo: this.revisionStore.canUndo,
       canRedo: this.revisionStore.canRedo,
     }, () => {
@@ -551,19 +311,13 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onMoveLayer = (move: { oldIndex: number; newIndex: number }) => {
-    let { oldIndex, newIndex } = move;
-    let layers = this.state.mapStyle.layers;
-    oldIndex = clamp(oldIndex, 0, layers.length - 1);
-    newIndex = clamp(newIndex, 0, layers.length - 1);
-    if (oldIndex === newIndex) return;
+    const moved = moveLayer(this.state.mapStyle.layers, this.state.selectedLayerIndex, move.oldIndex, move.newIndex);
+    if (!moved) return;
 
     this.setState({
-      selectedLayerIndex: selectedIndexAfterMove(this.state.selectedLayerIndex, oldIndex, newIndex),
+      selectedLayerIndex: moved.selectedIndex,
     });
-
-    layers = layers.slice(0);
-    arrayMoveMutable(layers, oldIndex, newIndex);
-    this.onLayersChange(layers);
+    this.onLayersChange(moved.layers);
   };
 
   onLayersChange = (changedLayers: LayerSpecification[]) => {
@@ -596,22 +350,14 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       return;
     }
 
-    const remainingLayers = this.state.mapStyle.layers.slice(0);
-    remainingLayers.splice(pending.index, 1);
-    let nextIndex = this.state.selectedLayerIndex;
-    if (pending.index < nextIndex) {
-      nextIndex -= 1;
-    }
-    nextIndex = remainingLayers.length === 0
-      ? 0
-      : Math.min(nextIndex, remainingLayers.length - 1);
+    const { layers, selectedIndex } = removeLayer(this.state.mapStyle.layers, this.state.selectedLayerIndex, pending.index);
 
     this.setState({
       pendingDeleteLayer: null,
-      selectedLayerIndex: nextIndex,
-      selectedLayerOriginalId: remainingLayers[nextIndex]?.id,
+      selectedLayerIndex: selectedIndex,
+      selectedLayerOriginalId: layers[selectedIndex]?.id,
     });
-    this.onLayersChange(remainingLayers);
+    this.onLayersChange(layers);
   };
 
   openAddLayer = () => {
@@ -628,44 +374,19 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onLayerCopy = (index: number) => {
-    const layers = this.state.mapStyle.layers;
-    const changedLayers = layers.slice(0);
-
-    const clonedLayer = cloneDeep(changedLayers[index]);
-    clonedLayer.id = clonedLayer.id + "-copy";
-    changedLayers.splice(index, 0, clonedLayer);
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(duplicateLayer(this.state.mapStyle.layers, index));
   };
 
   onLayerVisibilityToggle = (index: number) => {
-    const layers = this.state.mapStyle.layers;
-    const changedLayers = layers.slice(0);
-
-    const layer = { ...changedLayers[index] };
-    const changedLayout = "layout" in layer ? { ...layer.layout } : {};
-    changedLayout.visibility = changedLayout.visibility === "none" ? "visible" : "none";
-
-    layer.layout = changedLayout;
-    changedLayers[index] = layer;
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(toggleLayerVisibility(this.state.mapStyle.layers, index));
   };
 
-
   onLayerIdChange = (index: number, _oldId: string, newId: string) => {
-    const changedLayers = this.state.mapStyle.layers.slice(0);
-    changedLayers[index] = {
-      ...changedLayers[index],
-      id: newId
-    };
-
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(renameLayer(this.state.mapStyle.layers, index, newId));
   };
 
   onLayerChanged = (index: number, layer: LayerSpecification) => {
-    const changedLayers = this.state.mapStyle.layers.slice(0);
-    changedLayers[index] = layer;
-
-    this.onLayersChange(changedLayers);
+    this.onLayersChange(replaceLayer(this.state.mapStyle.layers, index, layer));
   };
 
   setMapState = (newState: MapState) => {
@@ -697,52 +418,10 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async fetchSources() {
-    const sourceList: { [key: string]: SourceSpecification & { layers: string[] } } = {};
-    for (const key of Object.keys(this.state.mapStyle.sources)) {
-      const source = this.state.mapStyle.sources[key];
-      if (source.type !== "vector" || !("url" in source)) {
-        sourceList[key] = this.state.sources[key] || { ...this.state.mapStyle.sources[key] };
-        if (sourceList[key].layers === undefined) {
-          sourceList[key].layers = [];
-        }
-      } else {
-        sourceList[key] = {
-          type: source.type,
-          layers: []
-        };
-
-        let url = source.url;
-
-        try {
-          url = setFetchAccessToken(url!, this.state.mapStyle);
-        } catch (err) {
-          console.warn("Failed to setFetchAccessToken: ", err);
-        }
-
-        const setVectorLayers = (json: any) => {
-          if (!Object.prototype.hasOwnProperty.call(json, "vector_layers")) {
-            return;
-          }
-
-          for (const layer of json.vector_layers) {
-            sourceList[key].layers.push(layer.id);
-          }
-        };
-
-        try {
-          if (url!.startsWith("pmtiles://")) {
-            const json = await (new PMTiles(url!.substring(10))).getTileJson("");
-            setVectorLayers(json);
-          } else {
-            const response = await fetch(url!, { mode: "cors" });
-            const json = await response.json();
-            setVectorLayers(json);
-          }
-        } catch (err) {
-          console.error(`Failed to process source for url: '${url}', ${err}`);
-        }
-      }
-    }
+    const sourceList = await fetchSourceLayers(
+      () => this.state.mapStyle,
+      () => this.state.sources
+    );
 
     if (!isEqual(this.state.sources, sourceList)) {
       console.debug("Setting sources", sourceList);
@@ -824,40 +503,15 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   setStateInUrl = () => {
     const { mapState, mapStyle, isOpen } = this.state;
     const { selectedLayerIndex } = this.state;
-    const url = new URL(location.href);
-    const hashVal = hash(JSON.stringify(mapStyle));
-    url.searchParams.set("layer", `${hashVal}~${selectedLayerIndex}`);
-
-    const openModals = Object.entries(isOpen)
-      .map(([key, val]) => (val === true ? key : null))
-      .filter(val => val !== null);
-
-    if (openModals.length > 0) {
-      url.searchParams.set("modal", openModals.join(","));
-    }
-    else {
-      url.searchParams.delete("modal");
-    }
-
-    if (mapState === "map") {
-      url.searchParams.delete("view");
-    }
-    else if (mapState === "inspect") {
-      url.searchParams.set("view", "inspect");
-    }
-
-    history.replaceState({ selectedLayerIndex }, "Maputnik", url.href);
+    const url = buildUrl(location.href, { mapStyle, mapState, isOpen, selectedLayerIndex });
+    history.replaceState({ selectedLayerIndex }, "Maputnik", url);
   };
 
   restoreModalsFromUrl = () => {
-    const modalParam = new URL(location.href).searchParams.get("modal");
-    if (!modalParam) {
+    const modalObj = readModals(location.href);
+    if (!modalObj) {
       return;
     }
-    const modalObj: { [key: string]: boolean } = {};
-    modalParam.split(",").forEach(modalName => {
-      modalObj[modalName] = true;
-    });
 
     this.setState((prevState) => ({
       isOpen: {
@@ -868,39 +522,19 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   getInitialStateFromUrl = (mapStyle: StyleSpecification) => {
-    const url = new URL(location.href);
+    const href = location.href;
 
-    const view = url.searchParams.get("view");
-    if (view && view !== "") {
+    const view = readView(href);
+    if (view) {
       this.setMapState(view as MapState);
     }
 
-    const path = url.searchParams.get("layer");
-    if (path) {
-      try {
-        const parts = path.split("~");
-        const [hashVal, selectedLayerIndex] = [
-          parts[0],
-          parseInt(parts[1], 10),
-        ];
-
-        let valid = true;
-        if (hashVal !== "-") {
-          const currentHashVal = hash(JSON.stringify(mapStyle));
-          if (currentHashVal !== parseInt(hashVal, 10)) {
-            valid = false;
-          }
-        }
-        if (valid) {
-          this.setState({
-            selectedLayerIndex,
-            selectedLayerOriginalId: mapStyle.layers[selectedLayerIndex].id,
-          });
-        }
-      }
-      catch (err) {
-        console.warn(err);
-      }
+    const selectedLayerIndex = readSelectedLayer(href, mapStyle);
+    if (selectedLayerIndex !== undefined) {
+      this.setState({
+        selectedLayerIndex,
+        selectedLayerOriginalId: mapStyle.layers[selectedLayerIndex].id,
+      });
     }
   };
 
@@ -1035,74 +669,32 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     /> : undefined;
 
 
-    const modals = <div>
-      <ModalDebug
-        renderer={this._getRenderer()}
-        maplibreGlDebugOptions={this.state.maplibreGlDebugOptions}
-        openlayersDebugOptions={this.state.openlayersDebugOptions}
-        onChangeMaplibreGlDebug={this.onChangeMaplibreGlDebug}
-        onChangeOpenlayersDebug={this.onChangeOpenlayersDebug}
-        isOpen={this.state.isOpen.debug}
-        onOpenToggle={() => this.setModal("debug", false)}
-        mapView={this.state.mapView}
-      />
-      <ModalShortcuts
-        isOpen={this.state.isOpen.shortcuts}
-        onOpenToggle={() => this.setModal("shortcuts", false)}
-      />
-      <ModalSettings
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        onChangeMetadataProperty={this.onChangeMetadataProperty}
-        isOpen={this.state.isOpen.settings}
-        onOpenToggle={() => this.setModal("settings", false)}
-      />
-      <ModalExport
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.export}
-        onOpenToggle={() => this.setModal("export", false)}
-        fileHandle={this.state.fileHandle}
-        onSetFileHandle={this.onSetFileHandle}
-      />
-      <ModalOpen
-        isOpen={this.state.isOpen.open}
-        onStyleOpen={this.openStyle}
-        onOpenToggle={() => this.setModal("open", false)}
-        fileHandle={this.state.fileHandle}
-      />
-      <ModalSources
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.sources}
-        onOpenToggle={() => this.setModal("sources", false)}
-      />
-      <ModalGlobalState
-        mapStyle={this.state.mapStyle}
-        onStyleChanged={this.onStyleChanged}
-        isOpen={this.state.isOpen.globalState}
-        onOpenToggle={() => this.setModal("globalState", false)}
-      />
-      <ModalAdd
-        key={this.state.addLayerModalKey}
-        layers={layers}
-        sources={this.state.sources}
-        isOpen={this.state.isAddLayerOpen}
-        onOpenToggle={this.closeAddLayer}
-        onLayersChange={this.onLayersChange}
-      />
-      <ModalConfirm
-        data-wd-key="modal:confirm-delete"
-        isOpen={!!pendingDelete}
-        title={t("Delete this layer?")}
-        message={t("This will remove {{layerId}}. You can undo this action afterwards.", {
-          layerId: pendingDelete?.id || "",
-        })}
-        confirmLabel={t("Delete")}
-        onCancel={this.cancelLayerDestroy}
-        onConfirm={this.confirmLayerDestroy}
-      />
-    </div>;
+    const modals = <AppModals
+      t={t}
+      isOpen={this.state.isOpen}
+      onCloseModal={(name) => this.setModal(name, false)}
+      mapStyle={this.state.mapStyle}
+      onStyleChanged={this.onStyleChanged}
+      onChangeMetadataProperty={this.onChangeMetadataProperty}
+      onStyleOpen={this.openStyle}
+      fileHandle={this.state.fileHandle}
+      onSetFileHandle={this.onSetFileHandle}
+      renderer={this._getRenderer()}
+      mapView={this.state.mapView}
+      maplibreGlDebugOptions={this.state.maplibreGlDebugOptions}
+      openlayersDebugOptions={this.state.openlayersDebugOptions}
+      onChangeMaplibreGlDebug={this.onChangeMaplibreGlDebug}
+      onChangeOpenlayersDebug={this.onChangeOpenlayersDebug}
+      addLayerModalKey={this.state.addLayerModalKey}
+      layers={layers}
+      sources={this.state.sources}
+      isAddLayerOpen={this.state.isAddLayerOpen}
+      onCloseAddLayer={this.closeAddLayer}
+      onLayersChange={this.onLayersChange}
+      pendingDeleteLayer={pendingDelete}
+      onCancelLayerDestroy={this.cancelLayerDestroy}
+      onConfirmLayerDestroy={this.confirmLayerDestroy}
+    />;
 
     return <AppLayout
       ref={this.layoutRef}
