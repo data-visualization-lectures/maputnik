@@ -45,7 +45,7 @@
   "Exponential": "אקספוננציאלי",
   "Condition": "תנאי",
   "Revert is only available for get or literal expressions": "שחזור זמין רק לביטויי get או literal",
-  "Layer <1>{formatLayerId(layerId)}</1>: {parsed.data.message}": "שכבה <1>{formatLayerId(layerId)}</1>: {parsed.data.message}",
+  "Layer <1>{{layerId}}</1>: {{message}}": "שכבה <1>{{layerId}}</1>: {{message}}",
   "switch to layer": "שינוי לשכבה",
   "Map": "מפה",
   "Inspect": "בדיקה",
