@@ -5,6 +5,8 @@ import { Assertable, then } from "@shellygo/cypress-test-utils/assertable";
 import MaputnikCypressHelper from "./maputnik-cypress-helper";
 import ModalDriver from "./modal-driver";
 const baseUrl = "http://localhost:8888/";
+// The style that is fetched when there is neither a stored style nor a `?style=` parameter
+const defaultStyleUrl = "https://cdn.jsdelivr.net/**/empty-style.json";
 
 const styleFromWindow = (win: Window) => {
   const styleId = win.localStorage.getItem("maputnik:latest_style");
@@ -28,6 +30,7 @@ export class MaputnikAssertable<T> extends Assertable<T> {
 export class MaputnikDriver {
   private helper = new MaputnikCypressHelper();
   private modalDriver = new ModalDriver();
+  private releaseHeldDefaultStyle: () => void = () => {};
 
   public beforeAndAfter = () => {
     beforeEach(() => {
@@ -108,6 +111,24 @@ export class MaputnikDriver {
         response: ["Font 1", "Font 2", "Font 3"],
       });
     },
+    defaultStyle: (fixture: string) => {
+      this.helper.given.interceptAndMockResponse({
+        method: "GET",
+        url: defaultStyleUrl,
+        response: { fixture },
+        alias: "default-style",
+      });
+    },
+    /**
+     * Keeps the app in its "first style is still loading" state until `when.defaultStyleArrives()`.
+     * Cypress gives up on a held request after `defaultCommandTimeout`, so raise that in the calling suite.
+     */
+    heldDefaultStyle: (fixture: string) => {
+      const released = new Promise<void>((resolve) => {
+        this.releaseHeldDefaultStyle = resolve;
+      });
+      cy.intercept("GET", defaultStyleUrl, (req) => released.then(() => req.reply({ fixture }))).as("default-style");
+    },
   };
 
   public when = {
@@ -162,6 +183,27 @@ export class MaputnikDriver {
       const toolbarLink = this.helper.get.elementByTestId("toolbar:link");
       toolbarLink.scrollIntoView();
       toolbarLink.should("be.visible");
+    },
+
+    visitWithParams: (params: Record<string, string>) => {
+      const url = new URL(baseUrl);
+      Object.entries(params).forEach(([name, value]) => url.searchParams.set(name, value));
+      this.helper.when.visit(url.toString());
+      this.helper.when.acceptConfirm();
+      // Not "be.visible": a modal opened from the url covers the toolbar
+      this.helper.get.elementByTestId("toolbar:link").should("exist");
+    },
+
+    defaultStyleArrives: () => {
+      cy.then(() => this.releaseHeldDefaultStyle());
+      this.helper.when.waitForResponse("default-style");
+      // Let the app handle the response
+      this.helper.when.wait(200);
+    },
+
+    reload: () => {
+      cy.reload();
+      this.helper.get.elementByTestId("toolbar:link").should("be.visible");
     },
 
     typeKeys: (keys: string) => this.helper.get.element("body").type(keys),
@@ -244,6 +286,9 @@ export class MaputnikDriver {
 
     exampleFileUrl: () => {
       return baseUrl + "example-style.json";
+    },
+    rectanglesStyleUrl: () => {
+      return baseUrl + "rectangles-style.json";
     },
     skipTargetLayerList: () =>
       this.helper.get.elementByTestId("skip-target-layer-list"),
