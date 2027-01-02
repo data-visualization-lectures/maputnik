@@ -45,7 +45,7 @@
   "Exponential": "Exponentielle",
   "Condition": "Condition",
   "Revert is only available for get or literal expressions": "Le rétablissement n'est disponible que pour les expressions get ou literal",
-  "Layer <1>{formatLayerId(layerId)}</1>: {parsed.data.message}": "Calque <1>{formatLayerId(layerId)}</1> : {parsed.data.message}",
+  "Layer <1>{{layerId}}</1>: {{message}}": "Calque <1>{{layerId}}</1> : {{message}}",
   "switch to layer": "changer de calque",
   "Map": "Carte",
   "Inspect": "Inspecter",
