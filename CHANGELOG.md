@@ -32,6 +32,7 @@
 - Move layer operation logic from the App component into tested pure functions
 - Move the URL state calculations out of `App.tsx` into tested pure functions
 - Move the keyboard shortcut handling out of the `App` component into `libs/app-shortcuts`
+- Move the rendering of the modals out of `App.tsx` into a stateless `AppModals` component
 - Add regression tests for the startup behavior: restoring state from the URL, and modals and edits while the first style is still loading
 - Make the layer drag-and-drop E2E test wait for the list to register the drag before dropping
 - Remove the unused `cors` and `@types/cors` development dependencies
