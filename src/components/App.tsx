@@ -242,6 +242,12 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
 
     this.styleSession.record(newStyle, opts);
 
+    // The undo/redo messages no longer apply once the style changes. onUndo()
+    // and onRedo() set theirs after calling this.
+    if (!isEqual(newStyle, this.state.mapStyle)) {
+      this.setState({ infos: [] });
+    }
+
     this.setState({
       mapStyle: newStyle,
       dirtyMapStyle: dirtyMapStyle,
