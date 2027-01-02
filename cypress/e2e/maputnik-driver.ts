@@ -90,6 +90,13 @@ export class MaputnikDriver {
       });
       this.helper.given.interceptAndMockResponse({
         method: "GET",
+        url: baseUrl + "duplicate-ids-style.json",
+        response: {
+          fixture: "duplicate-ids-style.json",
+        },
+      });
+      this.helper.given.interceptAndMockResponse({
+        method: "GET",
         url: baseUrl + "example-style-with-fonts.json",
         response: {
           fixture: "example-style-with-fonts.json",
@@ -147,7 +154,7 @@ export class MaputnikDriver {
       this.helper.when.wait(200);
     },
     setStyle: (
-      styleProperties: "geojson" | "raster" | "both" | "layer" | "rectangles" | "font" | "",
+      styleProperties: "geojson" | "raster" | "both" | "layer" | "rectangles" | "duplicate-ids" | "font" | "",
       zoom?: number
     ) => {
       const url = new URL(baseUrl);
@@ -166,6 +173,9 @@ export class MaputnikDriver {
           break;
         case "rectangles":
           url.searchParams.set("style", baseUrl + "rectangles-style.json");
+          break;
+        case "duplicate-ids":
+          url.searchParams.set("style", baseUrl + "duplicate-ids-style.json");
           break;
         case "font":
           url.searchParams.set("style", baseUrl + "example-style-with-fonts.json");

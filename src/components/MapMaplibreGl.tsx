@@ -50,7 +50,7 @@ function buildInspectStyle(originalMapStyle: StyleSpecification, coloredLayers: 
 
 type MapMaplibreGlInternalProps = {
   onDataChange?(event: {map: Map | null}): unknown
-  onLayerSelect(index: number): void
+  onLayerSelect(layerId: string): void
   mapStyle: StyleSpecification
   inspectModeEnabled: boolean
   highlightedLayer?: HighlightedLayer
@@ -195,7 +195,7 @@ class MapMaplibreGlInternal extends React.Component<MapMaplibreGlInternalProps, 
           inspectPopup.once("open", () => {
             root.render(<MapMaplibreGlLayerPopup
               features={features}
-              onLayerSelect={this.onLayerSelectById}
+              onLayerSelect={this.props.onLayerSelect}
               zoom={this.state.zoom}
             />,);
           });
@@ -235,13 +235,6 @@ class MapMaplibreGlInternal extends React.Component<MapMaplibreGlInternalProps, 
     map.on("dragend", mapViewChange);
     map.on("zoomend", mapViewChange);
   }
-
-  onLayerSelectById = (id: string) => {
-    const index = this.props.mapStyle.layers.findIndex(layer => layer.id === id);
-    if (index !== -1) {
-      this.props.onLayerSelect(index);
-    }
-  };
 
   initGeocoder(map: Map) {
     const geocoderConfig = {

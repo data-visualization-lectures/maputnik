@@ -138,11 +138,36 @@ describe("removeLayer", () => {
 describe("duplicateLayer", () => {
   it("inserts a deep copy in front of the original", () => {
     const layers = makeLayers();
-    const changed = duplicateLayer(layers, 1);
+    const changed = duplicateLayer(layers, 0, 1).layers;
     expect(ids(changed)).toEqual(["a", "b-copy", "b", "c"]);
     expect(changed[1]).toEqual({...layers[1], id: "b-copy"});
     expect((changed[1] as any).paint).not.toBe((layers[1] as any).paint);
     expect(layers).toEqual(makeLayers());
+  });
+
+  it("gives every copy of the same layer an unused id", () => {
+    const first = duplicateLayer(makeLayers(), 0, 1).layers;
+    const second = duplicateLayer(first, 0, 2).layers;
+    const third = duplicateLayer(second, 0, 3).layers;
+    expect(ids(third)).toEqual(["a", "b-copy", "b-copy-2", "b-copy-3", "b", "c"]);
+  });
+
+  it("skips ids used anywhere in the style and fills the first gap", () => {
+    const layers: LayerSpecification[] = ["a-copy-3", "a", "a-copy"].map(id => ({id, type: "background"}));
+    expect(ids(duplicateLayer(layers, 0, 1).layers)).toEqual(["a-copy-3", "a-copy-2", "a", "a-copy"]);
+  });
+
+  it("keeps the same layer selected when another one is duplicated", () => {
+    const above = unchanged(layers => duplicateLayer(layers, 1, 0));
+    expect(above.layers[above.selectedIndex].id).toBe("b");
+
+    const below = unchanged(layers => duplicateLayer(layers, 1, 2));
+    expect(below.layers[below.selectedIndex].id).toBe("b");
+  });
+
+  it("selects the copy when the selected layer is duplicated", () => {
+    const changed = unchanged(layers => duplicateLayer(layers, 1, 1));
+    expect(changed.layers[changed.selectedIndex].id).toBe("b-copy");
   });
 });
 
@@ -165,8 +190,17 @@ describe("replaceLayer and renameLayer", () => {
   });
 
   it("changes only the id", () => {
-    const changed = unchanged(layers => renameLayer(layers, 1, "x"));
+    const changed = unchanged(layers => renameLayer(layers, 1, "x"))!;
     expect(ids(changed)).toEqual(["a", "x", "c"]);
     expect(changed[1]).toEqual({...makeLayers()[1], id: "x"});
+  });
+
+  it("rejects an id that another layer has", () => {
+    expect(unchanged(layers => renameLayer(layers, 1, "a"))).toBeNull();
+    expect(unchanged(layers => renameLayer(layers, 1, "c"))).toBeNull();
+  });
+
+  it("accepts the id the layer already has", () => {
+    expect(unchanged(layers => renameLayer(layers, 1, "b"))).toEqual(makeLayers());
   });
 });

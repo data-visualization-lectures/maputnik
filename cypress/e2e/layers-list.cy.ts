@@ -93,6 +93,34 @@ describe("layers list", () => {
       });
     });
 
+    describe("when changing the id to one already in use", () => {
+      beforeEach(() => {
+        when.modal.open();
+        when.modal.fillLayers({
+          id: "taken",
+          type: "background",
+        });
+        when.click("layer-list-item:" + id);
+        when.setValue("layer-editor.layer-id.input", "taken");
+      });
+      it("should show an error and not store the id twice", () => {
+        then(get.elementByTestId("layer-editor.layer-id.error")).shouldContainText("Layer ID already exists");
+        then(get.styleFromLocalStorage()).shouldDeepNestedInclude({
+          layers: [
+            {
+              // The id is stored on every key press, up to the one that is rejected
+              id: "take",
+              type: "background",
+            },
+            {
+              id: "taken",
+              type: "background",
+            },
+          ],
+        });
+      });
+    });
+
     describe("when clicking hide", () => {
       beforeEach(() => {
         when.click("layer-list-item:" + id + ":toggle-visibility");
@@ -579,35 +607,19 @@ describe("layers list", () => {
     });
 
     it("should reorder layers that share a duplicate id", () => {
-      when.modal.open();
-      const duplicateId = when.modal.fillLayers({
-        id: "dup",
-        type: "background",
-      });
-      when.modal.open();
-      const secondId = when.modal.fillLayers({
-        id: "other",
-        type: "background",
-      });
-
-      when.click("layer-list-item:" + secondId);
-      when.setValue("min-zoom.input-text", "2");
-      when.click("layer-editor.layer-id");
-      when.setValue("layer-editor.layer-id.input", duplicateId);
-      when.click("min-zoom");
-
+      when.setStyle("duplicate-ids");
       when.click("layer-list-group:dup-0");
       when.reorderLayerWithKeyboard("layer-list-item-handle:0", 1);
 
       then(get.styleFromLocalStorage()).shouldDeepNestedInclude({
         layers: [
           {
-            id: duplicateId,
+            id: "dup",
             type: "background",
             minzoom: 2,
           },
           {
-            id: duplicateId,
+            id: "dup",
             type: "background",
           },
         ],

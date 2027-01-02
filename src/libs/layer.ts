@@ -167,13 +167,31 @@ export function removeLayer(layers: LayerSpecification[], selectedIndex: number,
   return { layers: remainingLayers, selectedIndex: nextIndex };
 }
 
-/** Inserts a "-copy" of the layer at {@index} in front of the original. */
-export function duplicateLayer(layers: LayerSpecification[], index: number): LayerSpecification[] {
+/** Returns "{@id}-copy", or the first of "{@id}-copy-2", "{@id}-copy-3", … when that is taken. */
+function uniqueCopyId(layers: LayerSpecification[], id: string): string {
+  const usedIds = new Set(layers.map(layer => layer.id));
+  const copyId = id + "-copy";
+  let uniqueId = copyId;
+  for (let n = 2; usedIds.has(uniqueId); n++) {
+    uniqueId = `${copyId}-${n}`;
+  }
+  return uniqueId;
+}
+
+/**
+ * Inserts a copy of the layer at {@index} in front of the original, under an
+ * unused id. The same layer stays selected, except that the copy takes over the
+ * selection when the selected layer itself is duplicated.
+ */
+export function duplicateLayer(layers: LayerSpecification[], selectedIndex: number, index: number): { layers: LayerSpecification[], selectedIndex: number } {
   const changedLayers = layers.slice(0);
   const clonedLayer = cloneDeep(changedLayers[index]);
-  clonedLayer.id = clonedLayer.id + "-copy";
+  clonedLayer.id = uniqueCopyId(layers, clonedLayer.id);
   changedLayers.splice(index, 0, clonedLayer);
-  return changedLayers;
+  return {
+    layers: changedLayers,
+    selectedIndex: index < selectedIndex ? selectedIndex + 1 : selectedIndex,
+  };
 }
 
 export function replaceLayer(layers: LayerSpecification[], index: number, layer: LayerSpecification): LayerSpecification[] {
@@ -182,7 +200,12 @@ export function replaceLayer(layers: LayerSpecification[], index: number, layer:
   return changedLayers;
 }
 
-export function renameLayer(layers: LayerSpecification[], index: number, newId: string): LayerSpecification[] {
+/**
+ * Changes the id of the layer at {@index}.
+ * Returns null when another layer already has that id.
+ */
+export function renameLayer(layers: LayerSpecification[], index: number, newId: string): LayerSpecification[] | null {
+  if (layers.some((layer, i) => i !== index && layer.id === newId)) return null;
   return replaceLayer(layers, index, { ...layers[index], id: newId });
 }
 
