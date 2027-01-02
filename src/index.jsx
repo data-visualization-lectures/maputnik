@@ -5,11 +5,14 @@ import "./favicon.ico";
 import "./styles/index.scss";
 import "./i18n";
 import App from "./components/App";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const root = createRoot(document.querySelector("#app"));
 root.render(
   <IconContext.Provider value={{className: "react-icons"}}>
-    <App/>
+    <ErrorBoundary>
+      <App/>
+    </ErrorBoundary>
   </IconContext.Provider>
 );
 

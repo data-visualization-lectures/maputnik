@@ -288,5 +288,11 @@
   "close property documentation": "Eigenschaftsdokumentation schließen",
   "Global State modal": "Globaler-Zustand-Modal",
   "Layer options": "Ebenenoptionen",
-  "Notifications": "Hinweise"
+  "Notifications": "Hinweise",
+  "This style cannot be used: {{reason}}": "Dieser Stil kann nicht verwendet werden: {{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "Der gespeicherte Stil konnte nicht geladen werden, daher wurde der Standardstil geöffnet: {{reason}}",
+  "Something went wrong": "Etwas ist schiefgelaufen",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "Der Editor wurde wegen eines unerwarteten Fehlers angehalten. Wenn Neuladen nicht hilft, öffnen Sie stattdessen den Standardstil. Der gespeicherte Stil bleibt im Browserspeicher erhalten.",
+  "Reload": "Neu laden",
+  "Open the default style": "Standardstil öffnen"
 }

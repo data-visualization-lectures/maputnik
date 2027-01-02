@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  findClosestCommonPrefix,
+  layerMatchesFilter,
+  layerPrefix,
+  layerTypes,
   uniqueLayerListId,
   uniqueLayerListIds,
   layerIndexFromSortableId,
@@ -202,5 +206,29 @@ describe("replaceLayer and renameLayer", () => {
 
   it("accepts the id the layer already has", () => {
     expect(unchanged(layers => renameLayer(layers, 1, "b"))).toEqual(makeLayers());
+  });
+});
+
+describe("layers without a usable id or type", () => {
+  const background = { id: "Water-fill", type: "background" } as LayerSpecification;
+  const broken = [{}, { type: "background" }, { id: 3, type: {} }] as unknown as LayerSpecification[];
+
+  it("have an empty prefix", () => {
+    expect(layerPrefix("water_way line")).toBe("water");
+    expect(broken.map(layer => layerPrefix(layer.id))).toEqual(["", "", ""]);
+    expect(findClosestCommonPrefix([background, ...broken], 3)).toBe(1);
+  });
+
+  it("are matched by what they have", () => {
+    expect(layerMatchesFilter(background, " water ", "")).toBe(true);
+    expect(layerMatchesFilter(background, "water", "fill")).toBe(false);
+    expect(broken.map(layer => layerMatchesFilter(layer, "", ""))).toEqual([true, true, true]);
+    expect(broken.map(layer => layerMatchesFilter(layer, "back", ""))).toEqual([false, true, false]);
+    expect(broken.map(layer => layerMatchesFilter(layer, "", "background"))).toEqual([false, true, false]);
+  });
+
+  it("do not add to the types", () => {
+    const line = { id: "a", type: "line", source: "a" } as LayerSpecification;
+    expect(layerTypes([line, ...broken, background, line])).toEqual(["line", "background"]);
   });
 });

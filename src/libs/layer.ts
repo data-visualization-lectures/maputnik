@@ -75,8 +75,14 @@ export function changeProperty(layer: LayerSpecification, group: keyof LayerSpec
   }
 }
 
-export function layerPrefix(name: string) {
-  return name.replace(" ", "-").replace("_", "-").split("-")[0];
+// The layers of an invalid style can lack an id or a type, or have one that is
+// not a string. Such a layer still has to be listed, so that it can be fixed.
+function toText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+export function layerPrefix(name: string | undefined) {
+  return toText(name).replace(" ", "-").replace("_", "-").split("-")[0];
 }
 
 /**
@@ -151,6 +157,20 @@ export function moveLayer(layers: LayerSpecification[], selectedIndex: number, o
     layers: changedLayers,
     selectedIndex: selectedIndexAfterMove(selectedIndex, from, to),
   };
+}
+
+/** Whether the layer has the given type (if any) and contains the query (if any) in its id or type. */
+export function layerMatchesFilter(layer: LayerSpecification, query: string, typeFilter: string): boolean {
+  if (typeFilter && layer.type !== typeFilter) {
+    return false;
+  }
+  const normalizedQuery = query.trim().toLowerCase();
+  return [layer.id, layer.type].some(text => toText(text).toLowerCase().includes(normalizedQuery));
+}
+
+/** The distinct layer types, in the order in which they first occur. */
+export function layerTypes(layers: LayerSpecification[]): string[] {
+  return [...new Set(layers.map(layer => toText(layer.type)).filter(type => type !== ""))];
 }
 
 /** Removes the layer at {@index} and returns the index to select afterwards. */
