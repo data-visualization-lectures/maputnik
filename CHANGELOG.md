@@ -71,6 +71,7 @@
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
 - Sync translation keys across all languages: add missing strings and remove unused ones
+- Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
 - _...Add new stuff here..._
 
 ## 3.0.0
