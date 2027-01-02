@@ -18,6 +18,7 @@ import EmptyLayersState from "./EmptyLayersState";
 
 import { downloadGlyphsMetadata, downloadSpriteMetadata } from "../libs/metadata";
 import style from "../libs/style";
+import { createLatestRequestTracker } from "../libs/latest-request";
 import { applyAccessTokens } from "../libs/access-token-url";
 import { fetchSourceLayers, type SourcesWithLayers } from "../libs/source-layers";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
@@ -90,6 +91,8 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   styleSession = new StyleSession();
   layerWatcher: LayerWatcher;
   layoutRef = React.createRef<AppLayoutHandle>();
+  startGlyphsRequest = createLatestRequestTracker();
+  startSpriteRequest = createLatestRequestTracker();
 
   // Picking a layer in the list also lets the layout reveal the editor.
   onLayerListSelect = (index: number) => {
@@ -180,15 +183,27 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     const accessToken = metadata["maputnik:openmaptiles_access_token"] || tokens.openmaptiles;
 
     const glyphUrl = (typeof urlTemplate === "string") ? urlTemplate.replace("{key}", accessToken) : urlTemplate;
+    const isLatest = this.startGlyphsRequest();
+    // The previous style's list no longer applies while the new one is loading.
+    this.setSpecValues("glyphs", []);
     downloadGlyphsMetadata(glyphUrl).then(fonts => {
-      this.setState({ spec: updateRootSpec(this.state.spec, "glyphs", fonts) });
+      if (isLatest()) this.setSpecValues("glyphs", fonts);
     });
   }
 
   updateIcons(baseUrl: string) {
+    const isLatest = this.startSpriteRequest();
+    this.setSpecValues("sprite", []);
     downloadSpriteMetadata(baseUrl).then(icons => {
-      this.setState({ spec: updateRootSpec(this.state.spec, "sprite", icons) });
+      if (isLatest()) this.setSpecValues("sprite", icons);
     });
+  }
+
+  // Updater form: the fonts and the icons can arrive before the other one is applied
+  setSpecValues(fieldName: "glyphs" | "sprite", values: string[]) {
+    this.setState((prevState) => ({
+      spec: updateRootSpec(prevState.spec, fieldName, values)
+    }));
   }
 
   onChangeMetadataProperty = (property: string, value: any) => {
