@@ -60,6 +60,23 @@ describe("startup", () => {
       then(get.elementByTestId("modal:export")).shouldNotExist();
     });
 
+    it("keeps the view and the layer of the url when a modal is opened", () => {
+      when.visitWithParams({ view: "inspect", layer: "-~1" });
+      when.click("nav:export");
+      then(get.elementByTestId("modal:export")).shouldBeVisible();
+
+      when.defaultStyleArrives();
+      then(get.elementByTestId("layer-list-item:rectangles")).shouldHaveClass(selectedLayerClass);
+      then(get.elementByTestId("nav:inspect-toggle")).shouldHaveAttribute("aria-pressed", "true");
+      then(get.elementByTestId("modal:export")).shouldBeVisible();
+      cy.location("search").should((search) => {
+        const params = new URLSearchParams(search);
+        expect(params.get("view")).to.equal("inspect");
+        expect(params.get("layer")).to.match(/^\d+~1$/);
+        expect(params.get("modal")).to.equal("export");
+      });
+    });
+
     it("saves edits and keeps them when the style arrives", () => {
       when.visitWithParams({});
       when.modal.open();
