@@ -24,23 +24,11 @@ import LayerListItem from "./LayerListItem";
 import EmptyLayersState from "./EmptyLayersState";
 
 import type {LayerSpecification, SourceSpecification} from "maplibre-gl";
-import { findClosestCommonPrefix, layerPrefix, layerIdFromSortableId, layerIndexFromSortableId, uniqueLayerListId, uniqueLayerListIds } from "../libs/layer";
+import { findClosestCommonPrefix, layerPrefix, layerIdFromSortableId, layerIndexFromSortableId, layerMatchesFilter, layerTypes, uniqueLayerListId, uniqueLayerListIds } from "../libs/layer";
 import { type WithTranslation, withTranslation, useTranslation } from "react-i18next";
 import { type MappedError, type OnMoveLayerCallback } from "../libs/definitions";
 
 type LayerListEntry = LayerSpecification & {key: string};
-
-function layerMatchesFilter(layer: LayerSpecification, query: string, typeFilter: string): boolean {
-  if (typeFilter && layer.type !== typeFilter) {
-    return false;
-  }
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) {
-    return true;
-  }
-  return layer.id.toLowerCase().includes(normalizedQuery) ||
-    layer.type.toLowerCase().includes(normalizedQuery);
-}
 
 type LayerListContainerProps = {
   layers: LayerSpecification[]
@@ -152,16 +140,6 @@ class LayerListContainerInternal extends React.Component<LayerListContainerInter
   isCollapsed(groupPrefix: string, idx: number) {
     const collapsed = this.state.collapsedGroups[[groupPrefix, idx].join("-")];
     return collapsed === undefined ? true : collapsed;
-  }
-
-  typesInStyle(): string[] {
-    const types: string[] = [];
-    for (const layer of this.props.layers) {
-      if (!types.includes(layer.type)) {
-        types.push(layer.type);
-      }
-    }
-    return types;
   }
 
   onSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -365,7 +343,7 @@ class LayerListContainerInternal extends React.Component<LayerListContainerInter
     });
 
     const t = this.props.t;
-    const typesInStyle = this.typesInStyle();
+    const typesInStyle = layerTypes(this.props.layers);
     const showTypeFilters = typesInStyle.length > 1;
 
     return <section

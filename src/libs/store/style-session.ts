@@ -22,6 +22,11 @@ export class StyleSession {
     return this.revisionStore.canRedo;
   }
 
+  /** Why the stored style could not be opened, if that is the case. Known once `open()` has resolved. */
+  get storedStyleError(): string | undefined {
+    return this.styleStore?.storedStyleError;
+  }
+
   /**
    * Creates the store and passes the first style to `onStyleChanged`, unless the
    * style was edited while a stored/default style was loading.

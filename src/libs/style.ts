@@ -68,7 +68,7 @@ function getAccessToken(sourceName: string, mapStyle: StyleSpecification, opts: 
 function replaceSourceAccessToken(mapStyle: StyleSpecification, sourceName: string, opts = {}) {
   const source = mapStyle.sources[sourceName];
   if (!source) return mapStyle;
-  if (!("url" in source) || !source.url) return mapStyle;
+  if (!("url" in source) || typeof source.url !== "string" || !source.url) return mapStyle;
 
   let authSourceName = sourceName;
   if (sourceName === "thunderforest_transport" || sourceName === "thunderforest_outdoors") {
@@ -121,7 +121,7 @@ function replaceAccessTokens(mapStyle: StyleSpecification, opts = {}) {
     changedStyle = replaceSourceAccessToken(changedStyle, sourceName, opts);
   });
 
-  if (mapStyle.glyphs && (mapStyle.glyphs.match(/\.tilehosting\.com/) || mapStyle.glyphs.match(/\.maptiler\.com/))) {
+  if (typeof mapStyle.glyphs === "string" && (mapStyle.glyphs.match(/\.tilehosting\.com/) || mapStyle.glyphs.match(/\.maptiler\.com/))) {
     const newAccessToken = getAccessToken("openmaptiles", mapStyle, opts);
     if (newAccessToken) {
       changedStyle = {

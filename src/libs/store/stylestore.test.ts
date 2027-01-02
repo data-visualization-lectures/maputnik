@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
-import {StyleStore} from "./stylestore";
+import {StyleStore, forgetLatestStyle, parseStoredStyle} from "./stylestore";
 import {LAYOUT_PANELS_STORAGE_KEY} from "../layout-prefs";
 
 const memoryStore = new Map<string, string>();
@@ -67,5 +67,29 @@ describe("StyleStore.purge", () => {
       LAYOUT_PANELS_STORAGE_KEY,
       "other:key",
     ].sort());
+  });
+});
+
+describe("parseStoredStyle", () => {
+  it("returns a style, even one with errors that can be shown", () => {
+    const style = {id: "a", version: 8, sources: {}, layers: [{}], glyphs: 3};
+    expect(parseStoredStyle(JSON.stringify(style))).toEqual({style});
+  });
+
+  it.each(["{\"version\":8,\"id\":\"x", "", "null", "42", "[]", "{}", "{\"sources\":{}}", "{\"layers\":[]}"])("tells why %j cannot be used", (json) => {
+    expect(parseStoredStyle(json)).toEqual({error: expect.stringMatching(/./)});
+  });
+});
+
+describe("forgetLatestStyle", () => {
+  it("removes the pointer to the latest style, and keeps the style", () => {
+    memoryStore.clear();
+    Object.defineProperty(window, "localStorage", {configurable: true, value: localStorageMock});
+    window.localStorage.setItem("maputnik:style:a", "{}");
+    window.localStorage.setItem("maputnik:latest_style", "a");
+
+    forgetLatestStyle();
+
+    expect(Array.from(memoryStore.keys())).toEqual(["maputnik:style:a"]);
   });
 });
