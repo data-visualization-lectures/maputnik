@@ -19,7 +19,13 @@ export async function downloadGlyphsMetadata(urlTemplate: string): Promise<strin
 
   // Special handling because Tileserver GL serves the fontstacks metadata differently
   // https://github.com/klokantech/tileserver-gl/pull/104#issuecomment-274444087
-  const urlObj = new URL(urlTemplate);
+  let urlObj: URL;
+  try {
+    urlObj = new URL(urlTemplate);
+  } catch {
+    console.warn("Can not load metadata for invalid glyphs URL " + urlTemplate);
+    return [];
+  }
   const normPathPart = "/" + encodeURIComponent("{fontstack}") + "/" + encodeURIComponent("{range}") + ".pbf";
   if(urlObj.pathname === normPathPart) {
     urlObj.pathname = "/fontstacks.json";

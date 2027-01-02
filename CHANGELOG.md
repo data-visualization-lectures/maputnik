@@ -77,6 +77,7 @@
 - Fix layers ending up with the same ID when duplicating a layer twice or renaming it to an ID already in use, which froze the map; keep the same layer selected when another one is duplicated, and keep drawing the map for styles that already contain duplicate layer IDs
 - Fix Ctrl+Shift+Z undoing instead of redoing on Windows and Linux, and show the platform's undo/redo keys in the shortcuts modal
 - Fix a blank page, also after a reload, caused by an invalid or damaged style: show what is wrong with it, or open the default style when the saved one cannot be read
+- Fix the font and icon name suggestions getting lost or showing another style's names when switching styles or when both lists load at once, and an unhandled error for an invalid `glyphs` URL
 - Fix the source and source layer choices showing those of a previously opened or edited style when its TileJSON arrives late or a source definition changes, and an error when switching styles while sources are loading
 - Translate the "Layer" line of the error panel, and stop the `m` shortcut from throwing with the OpenLayers renderer
 - _...Add new stuff here..._
