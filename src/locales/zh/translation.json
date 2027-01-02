@@ -148,7 +148,7 @@
   "Debug": "调试",
   "Options": "选项",
   "Links": "链接",
-  "<0>Open in OSM</0>. Opens the current view on openstreetmap.org": "<0>在 OSM 中打开</0>。在 openstreetmap.org 打开当前视图",
+  "<0>Open in OSM</0>. Opens the current view on openstreetmap.org": "在 openstreetmap.org 打开当前视图",
   "Save Style": "保存样式",
   "Save the JSON style to your computer.": "将JSON样式保存到您的计算机。",
   "Save as": "另存为",

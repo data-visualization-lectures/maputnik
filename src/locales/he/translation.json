@@ -164,7 +164,7 @@
   "Open local Style": "פתיחת סטייל מקומי",
   "Open a local JSON style from your computer.": "פתיחת סטייל JSON מקומי מהמחשב שלך.",
   "Load from URL": "פתיחה מתוך כתובת",
-  "Load from a URL. Note that the URL must have <1>CORS enabled</1>.": "פתיחה מכתובת, שימו לב: הכתובת צריכה לתמוך ב- <1>CORS</1>",
+  "Load from a URL. Note that the URL must have <1>CORS enabled</1>.": "פתיחה מכתובת, שימו לב: הכתובת צריכה לתמוך ב- CORS",
   "Style URL": "כתוסת סטייל",
   "Enter URL...": "הכנסו כתובת",
   "Gallery Styles": "גלריית סטיילים",
