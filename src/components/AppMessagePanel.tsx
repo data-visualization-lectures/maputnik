@@ -24,11 +24,12 @@ class AppMessagePanelInternal extends React.Component<AppMessagePanelInternalPro
       let content;
       if (error.parsed && error.parsed.type === "layer") {
         const {parsed} = error;
-        const layerId = this.props.mapStyle?.layers[parsed.data.index].id;
+        const layerId = formatLayerId(this.props.mapStyle?.layers[parsed.data.index].id);
+        const {message} = parsed.data;
         content = (
           <>
             <Trans t={t}>
-              Layer <span>{formatLayerId(layerId)}</span>: {parsed.data.message}
+              Layer <span>{{layerId}}</span>: {{message}}
             </Trans>
             {selectedLayerIndex !== parsed.data.index &&
               <>

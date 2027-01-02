@@ -74,6 +74,7 @@
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
 - Fix layers ending up with the same ID when duplicating a layer twice or renaming it to an ID already in use, which froze the map; keep the same layer selected when another one is duplicated, and keep drawing the map for styles that already contain duplicate layer IDs
+- Translate the "Layer" line of the error panel, and stop the `m` shortcut from throwing with the OpenLayers renderer
 - _...Add new stuff here..._
 
 ## 3.0.0
