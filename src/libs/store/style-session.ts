@@ -55,13 +55,19 @@ export class StyleSession {
     }
   }
 
-  /** Steps back in the history and returns the style there. Does not save it. */
-  undo(): StyleSpecificationWithId {
-    return this.revisionStore.undo();
+  /**
+   * Steps back in the history and returns the style there, or null if there is
+   * nothing to undo. Does not save it.
+   */
+  undo(): StyleSpecificationWithId | null {
+    return this.canUndo ? this.revisionStore.undo() : null;
   }
 
-  /** Steps forward in the history and returns the style there. Does not save it. */
-  redo(): StyleSpecificationWithId {
-    return this.revisionStore.redo();
+  /**
+   * Steps forward in the history and returns the style there, or null if there
+   * is nothing to redo. Does not save it.
+   */
+  redo(): StyleSpecificationWithId | null {
+    return this.canRedo ? this.revisionStore.redo() : null;
   }
 }
