@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { StyleSpecification } from "maplibre-gl";
-import { fetchSourceLayers, type SourcesWithLayers } from "./source-layers";
+import { fetchSourceLayers } from "./source-layers";
 
 const { pmtilesUrls, getTileJson } = vi.hoisted(() => ({
   pmtilesUrls: [] as string[],
@@ -24,6 +24,13 @@ function tileJsonResponse(...ids: string[]) {
   return { json: async () => ({ vector_layers: ids.map(id => ({ id })) }) };
 }
 
+/** A fetch response that arrives when the test says so. */
+function deferredResponse() {
+  let resolve!: (response: unknown) => void;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
 describe("fetchSourceLayers", () => {
   const fetchMock = vi.fn();
 
@@ -44,7 +51,7 @@ describe("fetchSourceLayers", () => {
     const mapStyle = createStyle({ omt: { type: "vector", url: "https://api.maptiler.com/tiles.json?key={key}" } });
     mapStyle.metadata = { "maputnik:openmaptiles_access_token": "omt-key" };
 
-    const result = await fetchSourceLayers(() => mapStyle, () => ({}));
+    const result = await fetchSourceLayers(mapStyle);
 
     expect(result).toEqual({ omt: { type: "vector", layers: ["water", "roads"] } });
     expect(fetchMock.mock.calls).toEqual([["https://api.maptiler.com/tiles.json?key=omt-key", { mode: "cors" }]]);
@@ -54,7 +61,7 @@ describe("fetchSourceLayers", () => {
     getTileJson.mockResolvedValue({ vector_layers: [{ id: "earth" }] });
     const mapStyle = createStyle({ pm: { type: "vector", url: "pmtiles://https://example.com/a.pmtiles" } });
 
-    const result = await fetchSourceLayers(() => mapStyle, () => ({}));
+    const result = await fetchSourceLayers(mapStyle);
 
     expect(result).toEqual({ pm: { type: "vector", layers: ["earth"] } });
     expect(pmtilesUrls).toEqual(["https://example.com/a.pmtiles"]);
@@ -69,7 +76,7 @@ describe("fetchSourceLayers", () => {
       ok: { type: "vector", url: "https://example.com/ok.json" },
     });
 
-    const result = await fetchSourceLayers(() => mapStyle, () => ({}));
+    const result = await fetchSourceLayers(mapStyle);
 
     expect(result.broken.layers).toEqual([]);
     expect(result.ok.layers).toEqual(["water"]);
@@ -80,49 +87,49 @@ describe("fetchSourceLayers", () => {
     fetchMock.mockResolvedValue({ json: async () => ({}) });
     const mapStyle = createStyle({ a: { type: "vector", url: "https://example.com/a.json" } });
 
-    expect((await fetchSourceLayers(() => mapStyle, () => ({}))).a.layers).toEqual([]);
+    expect((await fetchSourceLayers(mapStyle)).a.layers).toEqual([]);
   });
 
-  it("reuses the current entry of sources that are not fetched, and copies new ones", async () => {
+  it("lists sources that are not fetched with their current definition, without changing the style", async () => {
     const geojson = { type: "geojson" as const, data: "https://example.com/a.geojson" };
-    const mapStyle = createStyle({ known: geojson, added: geojson });
-    const sources: SourcesWithLayers = { known: { ...geojson, layers: ["a"] } };
+    const mapStyle = createStyle({ geo: geojson });
 
-    const result = await fetchSourceLayers(() => mapStyle, () => sources);
+    const result = await fetchSourceLayers(mapStyle);
 
-    expect(result.known).toBe(sources.known);
-    expect(result.added).toEqual({ ...geojson, layers: [] });
+    expect(result).toEqual({ geo: { ...geojson, layers: [] } });
     expect(geojson).not.toHaveProperty("layers");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("fetches one source at a time and reads the style and sources again after each", async () => {
-    let mapStyle = createStyle({
+  it("finishes with the sources it started with when the style changes while fetching", async () => {
+    const mapStyle = createStyle({
       first: { type: "vector", url: "https://example.com/first.json" },
       second: { type: "vector", url: "https://example.com/second.json" },
-      geo: { type: "geojson", data: "https://example.com/a.geojson" },
     });
-    let sources: SourcesWithLayers = {};
-    let resolveFirst!: (response: unknown) => void;
-    fetchMock
-      .mockReturnValueOnce(new Promise(resolve => { resolveFirst = resolve; }))
-      .mockResolvedValueOnce(tileJsonResponse("b"));
+    const first = deferredResponse();
+    fetchMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce(tileJsonResponse("b"));
 
-    const promise = fetchSourceLayers(() => mapStyle, () => sources);
+    const promise = fetchSourceLayers(mapStyle);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    mapStyle = createStyle({
-      ...mapStyle.sources,
-      second: { type: "vector", url: "https://example.com/changed.json" },
-    });
-    sources = { geo: { type: "geojson", data: "https://example.com/a.geojson", layers: ["later"] } };
-    resolveFirst(tileJsonResponse("a"));
-    const result = await promise;
+    mapStyle.sources = { other: { type: "geojson", data: "https://example.com/a.geojson" } };
+    first.resolve(tileJsonResponse("a"));
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "https://example.com/first.json",
-      "https://example.com/changed.json",
-    ]);
-    expect(result.geo).toBe(sources.geo);
+    expect(await promise).toEqual({
+      first: { type: "vector", layers: ["a"] },
+      second: { type: "vector", layers: ["b"] },
+    });
+  });
+
+  it("keeps the results of overlapping calls apart when the earlier one finishes last", async () => {
+    const slow = deferredResponse();
+    fetchMock.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(tileJsonResponse("new"));
+
+    const earlier = fetchSourceLayers(createStyle({ a: { type: "vector", url: "https://example.com/a.json" } }));
+    const later = await fetchSourceLayers(createStyle({ b: { type: "vector", url: "https://example.com/b.json" } }));
+    slow.resolve(tileJsonResponse("old"));
+
+    expect(later).toEqual({ b: { type: "vector", layers: ["new"] } });
+    expect(await earlier).toEqual({ a: { type: "vector", layers: ["old"] } });
   });
 });

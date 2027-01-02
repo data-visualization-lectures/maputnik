@@ -97,6 +97,9 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     this.layoutRef.current?.onLayerListSelect();
   };
 
+  /** Number of the last call of fetchSources(), to drop the results of earlier calls. */
+  latestSourcesFetch = 0;
+
   constructor(props: any) {
     super(props);
 
@@ -248,13 +251,16 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       this.setState({ infos: [] });
     }
 
-    this.setState({
+    this.setState((prevState) => ({
       mapStyle: newStyle,
+      // Until they are fetched again, list nothing for sources that were removed or redefined
+      sources: Object.fromEntries(Object.entries(prevState.sources)
+        .filter(([key]) => isEqual(prevState.mapStyle.sources[key], newStyle.sources[key]))),
       dirtyMapStyle: dirtyMapStyle,
       errors: errors,
       canUndo: this.styleSession.canUndo,
       canRedo: this.styleSession.canRedo,
-    }, () => {
+    }), () => {
       this.fetchSources();
       this.setStateInUrl();
     });
@@ -401,10 +407,11 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   async fetchSources() {
-    const sourceList = await fetchSourceLayers(
-      () => this.state.mapStyle,
-      () => this.state.sources
-    );
+    const fetchId = ++this.latestSourcesFetch;
+    const sourceList = await fetchSourceLayers(this.state.mapStyle);
+
+    // A later call was made in the meantime, possibly for another style
+    if (fetchId !== this.latestSourcesFetch) return;
 
     if (!isEqual(this.state.sources, sourceList)) {
       console.debug("Setting sources", sourceList);
