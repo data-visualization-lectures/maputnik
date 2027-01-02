@@ -71,6 +71,7 @@
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
 - Sync translation keys across all languages: add missing strings and remove unused ones
+- Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - _...Add new stuff here..._
 
 ## 3.0.0
