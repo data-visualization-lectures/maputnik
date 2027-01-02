@@ -9,6 +9,7 @@ import InputButton from "../InputButton";
 import InputUrl from "../InputUrl";
 
 import style from "../../libs/style";
+import { findStyleShapeError } from "../../libs/style-shape";
 import { styles as publicStyles } from "../../config/styles";
 import { fetchStyleJson } from "../../libs/protomaps-proxy";
 
@@ -132,6 +133,16 @@ class ModalOpenInternal extends React.Component<ModalOpenInternalProps, ModalOpe
     this.onStyleSelect(this.state.styleUrl);
   };
 
+  /** Shows an error and returns false if the content of a file is not usable as a style. */
+  checkStyleShape(mapStyle: unknown): boolean {
+    const shapeError = findStyleShapeError(mapStyle);
+    if (!shapeError) return true;
+    this.setState({
+      error: this.props.t("This style cannot be used: {{reason}}", { reason: shapeError })
+    });
+    return false;
+  }
+
   onOpenFile = async () => {
     this.clearError();
 
@@ -158,6 +169,7 @@ class ModalOpenInternal extends React.Component<ModalOpenInternalProps, ModalOpe
       });
       return;
     }
+    if (!this.checkStyleShape(mapStyle)) return;
     mapStyle = style.ensureStyleValidity(mapStyle);
 
     this.props.onStyleOpen(mapStyle, fileHandle);
@@ -186,6 +198,7 @@ class ModalOpenInternal extends React.Component<ModalOpenInternalProps, ModalOpe
         });
         return;
       }
+      if (!this.checkStyleShape(mapStyle)) return;
       mapStyle = style.ensureStyleValidity(mapStyle);
       this.props.onStyleOpen(mapStyle);
       this.onOpenToggle();

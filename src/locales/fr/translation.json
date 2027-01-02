@@ -288,5 +288,11 @@
   "Width": "Largeur",
   "Height": "Hauteur",
   "Field": "Champ",
-  "Size": "Taille"
+  "Size": "Taille",
+  "This style cannot be used: {{reason}}": "Ce style ne peut pas être utilisé : {{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "Le style enregistré n'a pas pu être chargé, le style par défaut a donc été ouvert : {{reason}}",
+  "Something went wrong": "Une erreur est survenue",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "L'éditeur s'est arrêté à cause d'une erreur inattendue. Si le rechargement ne suffit pas, ouvrez plutôt le style par défaut. Le style enregistré reste dans le stockage du navigateur.",
+  "Reload": "Recharger",
+  "Open the default style": "Ouvrir le style par défaut"
 }

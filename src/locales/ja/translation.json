@@ -288,5 +288,11 @@
   "Width": "幅",
   "Height": "高さ",
   "Field": "フィールド",
-  "Size": "サイズ"
+  "Size": "サイズ",
+  "This style cannot be used: {{reason}}": "このスタイルは使用できません: {{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "保存されたスタイルを読み込めなかったため、既定のスタイルを開きました: {{reason}}",
+  "Something went wrong": "問題が発生しました",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "予期しないエラーのため、エディタが停止しました。再読み込みしても直らない場合は、既定のスタイルを開いてください。保存されたスタイルはブラウザのストレージに残ります。",
+  "Reload": "再読み込み",
+  "Open the default style": "既定のスタイルを開く"
 }
