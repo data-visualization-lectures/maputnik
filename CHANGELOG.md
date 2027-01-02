@@ -74,6 +74,7 @@
 - Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
+- Fix Ctrl+Shift+Z undoing instead of redoing on Windows and Linux, and show the platform's undo/redo keys in the shortcuts modal
 - Fix a blank page, also after a reload, caused by an invalid or damaged style: show what is wrong with it, or open the default style when the saved one cannot be read
 - Fix the font and icon name suggestions getting lost or showing another style's names when switching styles or when both lists load at once, and an unhandled error for an invalid `glyphs` URL
 - Fix the source and source layer choices showing those of a previously opened or edited style when its TileJSON arrives late or a source definition changes, and an error when switching styles while sources are loading

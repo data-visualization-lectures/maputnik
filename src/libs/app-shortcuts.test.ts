@@ -160,9 +160,17 @@ describe("undo/redo shortcuts", () => {
   it("uses Ctrl+Z and Ctrl+Y elsewhere", () => {
     expect(press("Win32", { keyCode: Z, ctrlKey: true })).toEqual(undo);
     expect(press("Win32", { keyCode: Y, ctrlKey: true })).toEqual(redo);
-    // Shift is not checked here, so Ctrl+Shift+Z undoes.
-    expect(press("Linux x86_64", { keyCode: Z, ctrlKey: true, shiftKey: true })).toEqual(undo);
     expect(press("Win32", { keyCode: Z, metaKey: true })).toEqual(nothing);
+  });
+
+  it.each(["Win32", "Linux x86_64"])("maps Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z on %s", (platform) => {
+    expect(press(platform, { keyCode: Z, ctrlKey: true })).toEqual(undo);
+    expect(press(platform, { keyCode: Y, ctrlKey: true })).toEqual(redo);
+    expect(press(platform, { keyCode: Z, ctrlKey: true, shiftKey: true })).toEqual(redo);
+  });
+
+  it("ignores Ctrl+Shift+Z in a text field", () => {
+    expect(press("Win32", { keyCode: Z, ctrlKey: true, shiftKey: true, target: element("INPUT") })).toEqual(nothing);
   });
 
   it("is ignored while the event target or the focused element is a text field", () => {
