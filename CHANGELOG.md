@@ -28,6 +28,7 @@
 - Allow keyboard reordering of layers in the layer list and use unique sortable IDs so duplicate layer IDs do not break drag-and-drop
 - Remove the desktop CLI (`desktop/`), its release assets, and the Docker image: this project is only provided as a web app
 - Move the API key replacement and the source metadata fetching out of `App.tsx` into `src/libs`, without changing behavior
+- Add regression tests for the startup behavior: restoring state from the URL, and modals and edits while the first style is still loading
 - Make the layer drag-and-drop E2E test wait for the list to register the drag before dropping
 - Remove the unused `cors` and `@types/cors` development dependencies
 - _...Add new stuff here..._
