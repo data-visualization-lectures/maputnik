@@ -33,6 +33,10 @@ export type UndoRedoOptions = {
   onRedo: () => void
 };
 
+export function isMacPlatform() {
+  return navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+}
+
 /** Returns a keyup handler for the unmodified shortcuts and Escape. */
 export function createLetterShortcutHandler({ isShortcutsOpen, closeShortcuts, actions }: LetterShortcutOptions) {
   const shortcuts: { key: string, handler: () => void }[] = [
@@ -84,7 +88,7 @@ export function createUndoRedoHandler({ onUndo, onRedo }: UndoRedoOptions) {
       return;
     }
 
-    if (navigator.platform.toUpperCase().indexOf("MAC") >= 0) {
+    if (isMacPlatform()) {
       if (e.metaKey && e.shiftKey && e.keyCode === 90) {
         e.preventDefault();
         onRedo();
@@ -95,7 +99,11 @@ export function createUndoRedoHandler({ onUndo, onRedo }: UndoRedoOptions) {
       }
     }
     else {
-      if (e.ctrlKey && e.keyCode === 90) {
+      if (e.ctrlKey && e.shiftKey && e.keyCode === 90) {
+        e.preventDefault();
+        onRedo();
+      }
+      else if (e.ctrlKey && e.keyCode === 90) {
         e.preventDefault();
         onUndo();
       }

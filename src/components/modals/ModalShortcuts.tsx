@@ -2,6 +2,7 @@ import React from "react";
 import { type WithTranslation, withTranslation } from "react-i18next";
 
 import Modal from "./Modal";
+import { isMacPlatform } from "../../libs/app-shortcuts";
 
 
 type ModalShortcutsInternalProps = {
@@ -13,6 +14,9 @@ type ModalShortcutsInternalProps = {
 class ModalShortcutsInternal extends React.Component<ModalShortcutsInternalProps> {
   render() {
     const t = this.props.t;
+    const isMac = isMacPlatform();
+    const modifier = <kbd>{isMac ? "Cmd" : "Ctrl"}</kbd>;
+    const shiftZ = <>{modifier} + <kbd>Shift</kbd> + <kbd>Z</kbd></>;
     const help = [
       {
         key: <kbd>?</kbd>,
@@ -51,11 +55,11 @@ class ModalShortcutsInternal extends React.Component<ModalShortcutsInternalProps
         text: t("Debug modal")
       },
       {
-        key: <><kbd>Ctrl</kbd> + <kbd>Z</kbd></>,
+        key: <>{modifier} + <kbd>Z</kbd></>,
         text: t("Undo")
       },
       {
-        key: <><kbd>Ctrl</kbd> + <kbd>Y</kbd></>,
+        key: isMac ? shiftZ : <>{modifier} + <kbd>Y</kbd> / {shiftZ}</>,
         text: t("Redo")
       },
     ];
