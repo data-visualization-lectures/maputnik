@@ -120,7 +120,8 @@ type LayerEditorInternalProps = {
   vectorLayers: {[key: string]: any}
   spec: any
   onLayerChanged(index: number, layer: LayerSpecification): void
-  onLayerIdChange(...args: unknown[]): unknown
+  /** Returns false when the id was rejected because another layer already has it. */
+  onLayerIdChange(index: number, oldId: string, newId: string): boolean
   onMoveLayer: OnMoveLayerCallback
   onLayerDestroy(...args: unknown[]): unknown
   onLayerCopy(...args: unknown[]): unknown
@@ -133,13 +134,16 @@ type LayerEditorInternalProps = {
 
 type LayerEditorState = {
   editorGroups: {[keys:string]: boolean}
+  // Id of the layer whose last id change was rejected, so that the message goes
+  // away by itself once the layer gets another id.
+  idRejectedFor?: string
 };
 
 /** Layer editor supporting multiple types of layers. */
 class LayerEditorInternal extends React.Component<LayerEditorInternalProps, LayerEditorState> {
   static defaultProps = {
     onLayerChanged: () => {},
-    onLayerIdChange: () => {},
+    onLayerIdChange: () => true,
     onLayerDestroyed: () => {},
   };
 
@@ -176,6 +180,12 @@ class LayerEditorInternal extends React.Component<LayerEditorInternalProps, Laye
     );
   }
 
+  onLayerIdChange(newId: string) {
+    const { layerIndex, layer } = this.props;
+    const accepted = this.props.onLayerIdChange(layerIndex, layer.id, newId);
+    this.setState({ idRejectedFor: accepted ? undefined : layer.id });
+  }
+
   onGroupToggle(groupTitle: string, active: boolean) {
     const changedActiveGroups = {
       ...this.state.editorGroups,
@@ -191,7 +201,7 @@ class LayerEditorInternal extends React.Component<LayerEditorInternalProps, Laye
     if(this.props.layer.metadata) {
       comment = (this.props.layer.metadata as any)["maputnik:comment"];
     }
-    const {errors, layerIndex} = this.props;
+    const {errors, layerIndex, t} = this.props;
 
     const errorData: MappedLayerErrors = {};
     errors!.forEach(error => {
@@ -212,14 +222,23 @@ class LayerEditorInternal extends React.Component<LayerEditorInternalProps, Laye
       sourceLayerIds = this.props.sources[layer.source].layers;
     }
 
+    const idError = this.state.idRejectedFor === this.props.layer.id
+      ? { message: t("Layer ID already exists") }
+      : undefined;
+
     switch(type) {
       case "layer": return <div>
         <FieldId
           value={this.props.layer.id}
           wdKey="layer-editor.layer-id"
-          error={errorData.id}
-          onChange={newId => this.props.onLayerIdChange(this.props.layerIndex, this.props.layer.id, newId)}
+          error={idError || errorData.id}
+          onChange={newId => this.onLayerIdChange(newId ?? "")}
         />
+        {idError &&
+          <div className="maputnik-modal-error" role="alert" data-wd-key="layer-editor.layer-id.error">
+            {idError.message}
+          </div>
+        }
         <FieldType
           disabled={true}
           error={errorData.type}

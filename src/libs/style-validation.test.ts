@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import cloneDeep from "lodash.clonedeep";
 import { type StyleSpecification } from "maplibre-gl";
 import { validateStyle } from "./style-validation";
@@ -18,13 +18,6 @@ function line(props: object = {}) {
 }
 
 describe("validateStyle", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  // Errors whose path is not a layer property cannot be removed and are warned about
-  const silenceWarnings = () => vi.spyOn(console, "warn").mockImplementation(() => {});
-
   it("returns no errors and no dirtyMapStyle for a valid style", () => {
     const result = validateStyle(styleWith(line()));
 
@@ -32,9 +25,8 @@ describe("validateStyle", () => {
     expect(result.dirtyMapStyle).toBeUndefined();
   });
 
-  it("maps a duplicate layer id error and keeps both layers", () => {
-    const warn = silenceWarnings();
-    const input = styleWith(line(), line());
+  it("maps a duplicate layer id error and removes the later layer", () => {
+    const input = styleWith(line(), line({ minzoom: 2 }));
     const { errors, dirtyMapStyle } = validateStyle(input);
 
     expect(errors).toEqual([{
@@ -44,12 +36,27 @@ describe("validateStyle", () => {
         data: { index: 1, key: "id", message: "duplicate layer id \"road\", previously used" },
       },
     }]);
-    expect(dirtyMapStyle).toEqual(input);
-    expect(dirtyMapStyle).not.toBe(input);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(dirtyMapStyle).toEqual(styleWith(line()));
   });
 
-  it("reports a duplicate empty layer id without creating a dirtyMapStyle", () => {
+  it("keeps the first layer of each id and the order of the others", () => {
+    const { dirtyMapStyle } = validateStyle(styleWith(
+      line(), line({ id: "a" }), line(), line({ id: "b" }), line({ id: "a" }), line(),
+    ));
+
+    expect(dirtyMapStyle?.layers.map(layer => layer.id)).toEqual(["road", "a", "b"]);
+  });
+
+  it("removes invalid properties from the right layer next to duplicate ids", () => {
+    const { errors, dirtyMapStyle } = validateStyle(styleWith(
+      line(), line(), line({ id: "other", minzoom: "a" }),
+    ));
+
+    expect(errors.map(error => error.parsed?.data.index)).toEqual([1, 2]);
+    expect(dirtyMapStyle).toEqual(styleWith(line(), line({ id: "other" })));
+  });
+
+  it("reports a duplicate empty layer id and removes the later layer", () => {
     const { errors, dirtyMapStyle } = validateStyle(styleWith(line({ id: "" }), line({ id: "" })));
 
     expect(errors).toEqual([{
@@ -59,7 +66,7 @@ describe("validateStyle", () => {
         data: { index: 1, key: "id", message: "duplicate layer id [empty_string], previously used" },
       },
     }]);
-    expect(dirtyMapStyle).toBeUndefined();
+    expect(dirtyMapStyle).toEqual(styleWith(line({ id: "" })));
   });
 
   it("lists duplicate empty ids before the style spec errors", () => {
@@ -69,7 +76,6 @@ describe("validateStyle", () => {
   });
 
   it("maps an invalid source error", () => {
-    const warn = silenceWarnings();
     const input = styleWith(line({ source: "missing" }));
     const { errors, dirtyMapStyle } = validateStyle(input);
 
@@ -81,7 +87,6 @@ describe("validateStyle", () => {
       },
     }]);
     expect(dirtyMapStyle).toEqual(input);
-    expect(warn).toHaveBeenCalledOnce();
   });
 
   it("maps an error of a grouped property and removes that property", () => {
@@ -123,17 +128,14 @@ describe("validateStyle", () => {
   });
 
   it("returns only the message for other errors and leaves the style as is", () => {
-    const warn = silenceWarnings();
     const input = { ...styleWith(line()), version: 7 } as unknown as StyleSpecification;
     const { errors, dirtyMapStyle } = validateStyle(input);
 
     expect(errors).toStrictEqual([{ message: "version: expected one of [8], 7 found" }]);
     expect(dirtyMapStyle).toEqual(input);
-    expect(warn).toHaveBeenCalledOnce();
   });
 
   it("does not modify the given style", () => {
-    silenceWarnings();
     const input = styleWith(
       line({ id: "", paint: { "line-color": 5 } }),
       line({ id: "", source: "missing", filter: ["bogus"] }),

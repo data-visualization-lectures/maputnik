@@ -4,11 +4,25 @@ import { type StyleSpecification, type ValidationError } from "maplibre-gl";
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { type MappedError } from "./definitions";
 
+/** Keeps only the first layer of each id, or returns undefined if no id is used twice. */
+function withoutDuplicateLayers(style: StyleSpecification): StyleSpecification | undefined {
+  const foundIds = new Set<string>();
+  const layers = style.layers.filter(layer => {
+    if (typeof layer.id !== "string") return true;
+    if (foundIds.has(layer.id)) return false;
+    foundIds.add(layer.id);
+    return true;
+  });
+  return layers.length < style.layers.length ? { ...style, layers } : undefined;
+}
+
 /**
  * Validates a style against the style spec.
  *
  * `errors` are shaped for display. `dirtyMapStyle` is a copy of the style with
- * the erroneous parts removed, or undefined if the spec validation passed.
+ * the erroneous parts removed, or undefined if there is nothing to remove. Layers
+ * repeating an earlier id are left out of it, because the map rejects the whole
+ * style otherwise, so its layer indexes can differ from those of the given style.
  * The given style is not modified.
  */
 export function validateStyle(style: StyleSpecification): { errors: MappedError[], dirtyMapStyle?: StyleSpecification } {
@@ -94,17 +108,20 @@ export function validateStyle(style: StyleSpecification): { errors: MappedError[
     for (const error of errors) {
       const { message } = error;
       if (message) {
-        try {
-          const objPath = message.split(":")[0];
-          // Errors can be deply nested for example 'layers[0].filter[1][1][0]' we only care upto the property 'layers[0].filter'
-          const unsetPath = objPath.match(/^\S+?\[\d+\]\.[^[]+/)![0];
+        const objPath = message.split(":")[0];
+        // Errors can be deply nested for example 'layers[0].filter[1][1][0]' we only care upto the property 'layers[0].filter'
+        const unsetPath = objPath.match(/^\S+?\[\d+\]\.[^[]+/)?.[0];
+        // Errors about a whole layer ('layers[1]: duplicate layer id …') or the root have no property to remove
+        if (unsetPath) {
           unset(dirtyMapStyle, unsetPath);
-        }
-        catch (err) {
-          console.warn(message + " " + err);
         }
       }
     }
+  }
+
+  // After the removals above, which rely on the original layer indexes
+  if (style?.layers) {
+    dirtyMapStyle = withoutDuplicateLayers(dirtyMapStyle ?? style) ?? dirtyMapStyle;
   }
 
   return { errors: mappedErrors, dirtyMapStyle };

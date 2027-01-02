@@ -391,15 +391,25 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   };
 
   onLayerCopy = (index: number) => {
-    this.onLayersChange(duplicateLayer(this.state.mapStyle.layers, index));
+    const { layers, selectedIndex } = duplicateLayer(this.state.mapStyle.layers, this.state.selectedLayerIndex, index);
+
+    this.setState({
+      selectedLayerIndex: selectedIndex,
+    });
+    this.onLayersChange(layers);
   };
 
   onLayerVisibilityToggle = (index: number) => {
     this.onLayersChange(toggleLayerVisibility(this.state.mapStyle.layers, index));
   };
 
-  onLayerIdChange = (index: number, _oldId: string, newId: string) => {
-    this.onLayersChange(renameLayer(this.state.mapStyle.layers, index, newId));
+  /** Returns false, leaving the style as it is, when another layer already has the id. */
+  onLayerIdChange = (index: number, _oldId: string, newId: string): boolean => {
+    const renamedLayers = renameLayer(this.state.mapStyle.layers, index, newId);
+    if (!renamedLayers) return false;
+
+    this.onLayersChange(renamedLayers);
+    return true;
   };
 
   onLayerChanged = (index: number, layer: LayerSpecification) => {
@@ -492,7 +502,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         {...mapProps}
         onChange={this.onMapChange}
         debugToolbox={this.state.openlayersDebugOptions.debugToolbox}
-        onLayerSelect={(layerId) => this.onLayerSelect(this.state.mapStyle.layers.findIndex(layer => layer.id === layerId))}
+        onLayerSelect={this.onLayerSelectById}
       />;
     } else {
 
@@ -501,7 +511,7 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
         options={this.state.maplibreGlDebugOptions}
         inspectModeEnabled={this.state.mapState === "inspect"}
         highlightedLayer={this.state.mapStyle.layers[this.state.selectedLayerIndex]}
-        onLayerSelect={this.onLayerSelect} />;
+        onLayerSelect={this.onLayerSelectById} />;
     }
 
     let filterName;
@@ -565,6 +575,11 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       selectedLayerIndex: index,
       selectedLayerOriginalId: this.state.mapStyle.layers[index].id,
     }, this.setStateInUrl);
+  };
+
+  // The map can show fewer layers than the style has, so it reports ids rather than indexes.
+  onLayerSelectById = (layerId: string) => {
+    this.onLayerSelect(this.state.mapStyle.layers.findIndex(layer => layer.id === layerId));
   };
 
   setModal(modalName: ModalName, value: boolean) {

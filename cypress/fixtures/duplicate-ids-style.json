@@ -1,0 +1,20 @@
+{
+  "id": "test-style",
+  "version": 8,
+  "name": "Test Style",
+  "metadata": {
+    "maputnik:renderer": "mlgljs"
+  },
+  "sources": {},
+  "layers": [
+    {
+      "id": "dup",
+      "type": "background"
+    },
+    {
+      "id": "dup",
+      "type": "background",
+      "minzoom": 2
+    }
+  ]
+}
