@@ -38,7 +38,7 @@ import { tokens } from "../config/tokens";
 import isEqual from "lodash.isequal";
 import { type MapOptions } from "maplibre-gl";
 import { type MappedError, type OnStyleChangedOpts, type StyleSpecificationWithId } from "../libs/definitions";
-import { isLetterShortcutBlocked, isModifierUndoBlocked } from "../libs/keyboard";
+import { createLetterShortcutHandler, createUndoRedoHandler } from "../libs/app-shortcuts";
 import generateUniqueId from "../libs/document-uid";
 import { buildUrl, readModals, readSelectedLayer, readView } from "../libs/url-state";
 import { withTranslation, type WithTranslation } from "react-i18next";
@@ -171,121 +171,27 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
   }
 
   configureKeyboardShortcuts = () => {
-    const shortcuts = [
-      {
-        key: "?",
-        handler: () => {
-          this.toggleModal("shortcuts");
-        }
-      },
-      {
-        key: "o",
-        handler: () => {
-          this.toggleModal("open");
-        }
-      },
-      {
-        key: "e",
-        handler: () => {
-          this.toggleModal("export");
-        }
-      },
-      {
-        key: "d",
-        handler: () => {
-          this.toggleModal("sources");
-        }
-      },
-      {
-        key: "s",
-        handler: () => {
-          this.toggleModal("settings");
-        }
-      },
-      {
-        key: "g",
-        handler: () => {
-          this.toggleModal("globalState");
-        }
-      },
-      {
-        key: "i",
-        handler: () => {
+    document.body.addEventListener("keyup", createLetterShortcutHandler({
+      isShortcutsOpen: () => this.state.isOpen.shortcuts,
+      closeShortcuts: () => this.setModal("shortcuts", false),
+      actions: {
+        toggleModal: (modal) => this.toggleModal(modal),
+        toggleInspect: () => {
           this.setMapState(
             this.state.mapState === "map" ? "inspect" : "map"
           );
-        }
-      },
-      {
-        key: "m",
-        handler: () => {
+        },
+        focusMap: () => {
           (document.querySelector(".maplibregl-canvas") as HTMLCanvasElement).focus();
-        }
+        },
       },
-      {
-        key: "!",
-        handler: () => {
-          this.toggleModal("debug");
-        }
-      },
-    ];
-
-    document.body.addEventListener("keyup", (e) => {
-      if (e.key === "Escape") {
-        // Leave typing surfaces on Escape, but keep focus on controls such as a
-        // button that a closing popup or modal has just returned focus to.
-        if (isLetterShortcutBlocked(e.target)) {
-          (e.target as HTMLElement).blur();
-          document.body.focus();
-        }
-        return;
-      }
-
-      // Letter shortcuts are unmodified; modifier chords are handled in handleKeyPress.
-      if (e.ctrlKey || e.metaKey || e.altKey) {
-        return;
-      }
-
-      const blocked = isLetterShortcutBlocked(e.target) || isLetterShortcutBlocked(document.activeElement);
-      if (this.state.isOpen.shortcuts || !blocked) {
-        const shortcut = shortcuts.find((shortcut) => {
-          return (shortcut.key === e.key);
-        });
-
-        if (shortcut) {
-          this.setModal("shortcuts", false);
-          shortcut.handler();
-        }
-      }
-    });
+    }));
   };
 
-  handleKeyPress = (e: KeyboardEvent) => {
-    if (isModifierUndoBlocked(e.target) || isModifierUndoBlocked(document.activeElement)) {
-      return;
-    }
-
-    if (navigator.platform.toUpperCase().indexOf("MAC") >= 0) {
-      if (e.metaKey && e.shiftKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onRedo();
-      }
-      else if (e.metaKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onUndo();
-      }
-    }
-    else {
-      if (e.ctrlKey && e.keyCode === 90) {
-        e.preventDefault();
-        this.onUndo();
-      }
-      else if (e.ctrlKey && e.keyCode === 89) {
-        e.preventDefault();
-        this.onRedo();
-      }
-    }
-  };
+  handleKeyPress = createUndoRedoHandler({
+    onUndo: () => this.onUndo(),
+    onRedo: () => this.onRedo(),
+  });
 
   async componentDidMount() {
     // Before waiting for the first style: by the time it arrives the user may already
