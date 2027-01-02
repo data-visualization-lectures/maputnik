@@ -13,8 +13,7 @@ import ModalAdd from "./modals/ModalAdd";
 import ModalConfirm from "./modals/ModalConfirm";
 
 import { type OnStyleChangedCallback, type StyleSpecificationWithId } from "../libs/definitions";
-
-export type AppModalName = "settings" | "sources" | "open" | "shortcuts" | "export" | "debug" | "globalState";
+import { type AppModalName } from "../libs/modal-state";
 
 type AppModalsProps = {
   t: TFunction
