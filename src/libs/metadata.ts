@@ -15,7 +15,7 @@ async function loadJSON<T>(url: string, defaultValue: T): Promise<T> {
 }
 
 export async function downloadGlyphsMetadata(urlTemplate: string): Promise<string[]> {
-  if(!urlTemplate) return [];
+  if(!urlTemplate || typeof urlTemplate !== "string") return [];
 
   // Special handling because Tileserver GL serves the fontstacks metadata differently
   // https://github.com/klokantech/tileserver-gl/pull/104#issuecomment-274444087

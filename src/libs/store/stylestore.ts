@@ -2,6 +2,7 @@ import style from "../style";
 import { loadStyleUrl } from "../urlopen";
 import { styles as publicSources } from "../../config/styles";
 import type { IStyleStore, StyleSpecificationWithId } from "../definitions";
+import { findStyleShapeError } from "../style-shape";
 import { LAYOUT_PANELS_STORAGE_KEY } from "../layout-prefs";
 
 const storagePrefix = "maputnik";
@@ -54,12 +55,31 @@ function styleKey(styleId: string) {
   return [storagePrefix, stylePrefix, styleId].join(":");
 }
 
+/** Reads a stored style, or tells why it cannot be used. */
+export function parseStoredStyle(json: string): { style: StyleSpecificationWithId } | { error: string } {
+  let storedStyle: unknown;
+  try {
+    storedStyle = JSON.parse(json);
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+  const error = findStyleShapeError(storedStyle);
+  return error ? { error } : { style: storedStyle as StyleSpecificationWithId };
+}
+
+/** Makes the next start open the default style. The stored styles are kept. */
+export function forgetLatestStyle() {
+  window.localStorage.removeItem(storageKeys.latest);
+}
+
 // Manages many possible styles that are stored in the local storage
 export class StyleStore implements IStyleStore {
   /**
    * List of style ids
    */
   mapStyles: string[];
+
+  storedStyleError?: string;
 
   // Tile store will load all items from local storage and
   // assume they do not change will working on it
@@ -81,7 +101,8 @@ export class StyleStore implements IStyleStore {
     keys.forEach((key) => window.localStorage.removeItem(key));
   }
 
-  // Find the last edited style
+  // Find the last edited style. One that cannot be used is left in the storage
+  // as it is, and the default style is returned instead.
   async getLatestStyle(): Promise<StyleSpecificationWithId> {
     if (this.mapStyles.length === 0) {
       return loadDefaultStyle();
@@ -90,7 +111,12 @@ export class StyleStore implements IStyleStore {
     const styleItem = window.localStorage.getItem(styleKey(styleId));
 
     if (styleItem) {
-      return JSON.parse(styleItem) as StyleSpecificationWithId;
+      const stored = parseStoredStyle(styleItem);
+      if ("style" in stored) {
+        return stored.style;
+      }
+      console.warn("Could not load the stored style", styleId, stored.error);
+      this.storedStyleError = stored.error;
     }
     return loadDefaultStyle();
   }
