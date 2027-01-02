@@ -20,7 +20,10 @@ const styleFromWindow = (win: Window) => {
 export class MaputnikAssertable<T> extends Assertable<T> {
   shouldEqualToStoredStyle = () =>
     then(
-      new CypressHelper().get.window().then((win: Window) => {
+      // The app saves the style a moment after the response arrives, so wait for it.
+      new CypressHelper().get.window().should((win: Window) => {
+        styleFromWindow(win);
+      }).then((win: Window) => {
         const style = styleFromWindow(win);
         then(this.chainable).shouldDeepNestedInclude(style);
       })

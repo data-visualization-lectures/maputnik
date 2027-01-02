@@ -71,6 +71,7 @@
 - Fix error when using a source from localhost
 - Fix toolbar action overflow using `overflow-y` instead of `overflow-x`
 - Sync translation keys across all languages: add missing strings and remove unused ones
+- Fix undo/redo keyboard shortcuts saving the style and marking it as edited when there is nothing to undo or redo
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
 - Fix layers ending up with the same ID when duplicating a layer twice or renaming it to an ID already in use, which froze the map; keep the same layer selected when another one is duplicated, and keep drawing the map for styles that already contain duplicate layer IDs
