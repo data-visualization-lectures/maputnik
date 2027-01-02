@@ -1,4 +1,7 @@
 import {latest} from "@maplibre/maplibre-gl-style-spec";
+import { arrayMoveMutable } from "array-move";
+import clamp from "lodash.clamp";
+import cloneDeep from "lodash.clonedeep";
 import { type LayerSpecification } from "maplibre-gl";
 
 
@@ -131,4 +134,62 @@ export function selectedIndexAfterMove(selectedIndex: number, oldIndex: number, 
   if (oldIndex < selectedIndex && selectedIndex <= newIndex) return selectedIndex - 1;
   if (newIndex <= selectedIndex && selectedIndex < oldIndex) return selectedIndex + 1;
   return selectedIndex;
+}
+
+/**
+ * Moves the layer at {@oldIndex} to {@newIndex}, clamping both to the list.
+ * Returns null when there is nothing to move.
+ */
+export function moveLayer(layers: LayerSpecification[], selectedIndex: number, oldIndex: number, newIndex: number): { layers: LayerSpecification[], selectedIndex: number } | null {
+  const from = clamp(oldIndex, 0, layers.length - 1);
+  const to = clamp(newIndex, 0, layers.length - 1);
+  if (from === to) return null;
+
+  const changedLayers = layers.slice(0);
+  arrayMoveMutable(changedLayers, from, to);
+  return {
+    layers: changedLayers,
+    selectedIndex: selectedIndexAfterMove(selectedIndex, from, to),
+  };
+}
+
+/** Removes the layer at {@index} and returns the index to select afterwards. */
+export function removeLayer(layers: LayerSpecification[], selectedIndex: number, index: number): { layers: LayerSpecification[], selectedIndex: number } {
+  const remainingLayers = layers.slice(0);
+  remainingLayers.splice(index, 1);
+  let nextIndex = selectedIndex;
+  if (index < nextIndex) {
+    nextIndex -= 1;
+  }
+  nextIndex = remainingLayers.length === 0
+    ? 0
+    : Math.min(nextIndex, remainingLayers.length - 1);
+  return { layers: remainingLayers, selectedIndex: nextIndex };
+}
+
+/** Inserts a "-copy" of the layer at {@index} in front of the original. */
+export function duplicateLayer(layers: LayerSpecification[], index: number): LayerSpecification[] {
+  const changedLayers = layers.slice(0);
+  const clonedLayer = cloneDeep(changedLayers[index]);
+  clonedLayer.id = clonedLayer.id + "-copy";
+  changedLayers.splice(index, 0, clonedLayer);
+  return changedLayers;
+}
+
+export function replaceLayer(layers: LayerSpecification[], index: number, layer: LayerSpecification): LayerSpecification[] {
+  const changedLayers = layers.slice(0);
+  changedLayers[index] = layer;
+  return changedLayers;
+}
+
+export function renameLayer(layers: LayerSpecification[], index: number, newId: string): LayerSpecification[] {
+  return replaceLayer(layers, index, { ...layers[index], id: newId });
+}
+
+export function toggleLayerVisibility(layers: LayerSpecification[], index: number): LayerSpecification[] {
+  const layer = { ...layers[index] };
+  const changedLayout = "layout" in layer ? { ...layer.layout } : {};
+  changedLayout.visibility = changedLayout.visibility === "none" ? "visible" : "none";
+  layer.layout = changedLayout;
+  return replaceLayer(layers, index, layer);
 }
