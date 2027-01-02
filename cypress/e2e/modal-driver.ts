@@ -36,5 +36,13 @@ export default class ModalDriver {
     close: (key: string) => {
       this.helper.when.click(key + ".close-modal");
     },
+
+    // Both clicks happen in one task, before the app gets to handle the (deferred) close
+    closeTwice: (key: string) => {
+      this.helper.get.elementByTestId(key + ".close-modal").then(($button) => {
+        $button[0].click();
+        $button[0].click();
+      });
+    },
   };
 }
