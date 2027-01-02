@@ -234,6 +234,25 @@
   }
 }
 
+.maputnik-error-boundary {
+  max-width: 600px;
+  font-family: vars.$font-family;
+  margin: 0 auto;
+  padding: vars.$margin-5;
+  color: vars.$color-white;
+
+  &__message {
+    color: vars.$color-red;
+    overflow-wrap: anywhere;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: vars.$margin-2;
+  }
+}
+
 .maputnik-dialog {
   &__buttons {
     text-align: right;

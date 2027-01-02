@@ -288,5 +288,11 @@
   "Width": "宽度",
   "Height": "高度",
   "Field": "字段",
-  "Size": "大小"
+  "Size": "大小",
+  "This style cannot be used: {{reason}}": "无法使用此样式：{{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "无法加载已保存的样式，因此打开了默认样式：{{reason}}",
+  "Something went wrong": "出现问题",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "编辑器因意外错误而停止。如果重新加载无效，请改为打开默认样式。已保存的样式会保留在浏览器存储中。",
+  "Reload": "重新加载",
+  "Open the default style": "打开默认样式"
 }

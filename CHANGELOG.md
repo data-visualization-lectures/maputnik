@@ -73,6 +73,7 @@
 - Sync translation keys across all languages: add missing strings and remove unused ones
 - Keep the view and the selected layer given in the URL when a modal is opened or closed while the first style is still loading
 - Fix undo/redo messages showing `[object Object]` and staying on screen after a further edit
+- Fix a blank page, also after a reload, caused by an invalid or damaged style: show what is wrong with it, or open the default style when the saved one cannot be read
 - _...Add new stuff here..._
 
 ## 3.0.0

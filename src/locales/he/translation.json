@@ -288,5 +288,11 @@
   "Width": "רוחב",
   "Height": "גובה",
   "Field": "שדה",
-  "Size": "גודל"
+  "Size": "גודל",
+  "This style cannot be used: {{reason}}": "לא ניתן להשתמש בסטייל הזה: {{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "לא ניתן היה לטעון את הסטייל השמור, ולכן נפתח סטייל ברירת המחדל: {{reason}}",
+  "Something went wrong": "משהו השתבש",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "העורך נעצר בגלל שגיאה לא צפויה. אם טעינה מחדש לא עוזרת, פתחו במקום זאת את סטייל ברירת המחדל. הסטייל השמור נשאר באחסון הדפדפן.",
+  "Reload": "טעינה מחדש",
+  "Open the default style": "פתיחת סטייל ברירת המחדל"
 }

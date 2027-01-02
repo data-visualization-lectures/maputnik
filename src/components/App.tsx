@@ -22,6 +22,7 @@ import { applyAccessTokens } from "../libs/access-token-url";
 import { fetchSourceLayers, type SourcesWithLayers } from "../libs/source-layers";
 import { undoMessages, redoMessages } from "../libs/diffmessage";
 import { duplicateLayer, moveLayer, removeLayer, renameLayer, replaceLayer, toggleLayerVisibility } from "../libs/layer";
+import { findStyleShapeError } from "../libs/style-shape";
 import { validateStyle } from "../libs/style-validation";
 import { StyleSession } from "../libs/store/style-session";
 import LayerWatcher from "../libs/layerwatcher";
@@ -169,10 +170,23 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
     this.restoreModalsFromUrl();
     await this.styleSession.open(this.onStyleChanged);
     window.addEventListener("keydown", this.handleKeyPress);
+
+    // Added to the errors of the style opened instead, and gone with the next change
+    const storedStyleError = this.styleSession.storedStyleError;
+    if (storedStyleError) {
+      this.addError(this.props.t(
+        "The saved style could not be loaded, so the default style was opened: {{reason}}",
+        { reason: storedStyleError }
+      ));
+    }
   }
 
   componentWillUnmount() {
     window.removeEventListener("keydown", this.handleKeyPress);
+  }
+
+  addError(message: string) {
+    this.setState(({ errors }) => ({ errors: [...errors, { message }] }));
   }
 
   updateFonts(urlTemplate: string) {
@@ -220,6 +234,15 @@ class AppInternal extends React.Component<WithTranslation, AppState> {
       initialLoad: false,
       ...opts,
     };
+
+    // Neither shown nor saved: the style on display stays until there is one that can be used.
+    const shapeError = findStyleShapeError(newStyle);
+    if (shapeError) {
+      this.setState({
+        errors: [{ message: this.props.t("This style cannot be used: {{reason}}", { reason: shapeError }) }],
+      });
+      return;
+    }
 
     this.styleSession.trackEdit(opts);
 

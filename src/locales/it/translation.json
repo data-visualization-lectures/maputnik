@@ -288,5 +288,11 @@
   "Width": "Larghezza",
   "Height": "Altezza",
   "Field": "Campo",
-  "Size": "Dimensione"
+  "Size": "Dimensione",
+  "This style cannot be used: {{reason}}": "Questo stile non può essere utilizzato: {{reason}}",
+  "The saved style could not be loaded, so the default style was opened: {{reason}}": "Non è stato possibile caricare lo stile salvato, quindi è stato aperto lo stile predefinito: {{reason}}",
+  "Something went wrong": "Qualcosa è andato storto",
+  "The editor stopped because of an unexpected error. If reloading does not help, open the default style instead. The saved style stays in the browser storage.": "L'editor si è fermato a causa di un errore imprevisto. Se ricaricare non aiuta, apri invece lo stile predefinito. Lo stile salvato resta nella memoria del browser.",
+  "Reload": "Ricarica",
+  "Open the default style": "Apri lo stile predefinito"
 }

@@ -13,6 +13,8 @@ export type OnStyleChangedCallback = (newStyle: StyleSpecificationWithId, opts: 
 export type OnMoveLayerCallback = (move: {oldIndex: number; newIndex: number}) => void;
 
 export interface IStyleStore {
+  /** Why the stored style was not used by `getLatestStyle()`, if there was one that could not be. */
+  readonly storedStyleError?: string;
   getLatestStyle(): Promise<StyleSpecificationWithId>;
   save(mapStyle: StyleSpecificationWithId): StyleSpecificationWithId;
 }

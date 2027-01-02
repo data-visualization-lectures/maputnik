@@ -73,6 +73,24 @@ describe("StyleSession", () => {
       await session.open(onStyleChanged);
 
       expect(onStyleChanged).toHaveBeenCalledExactlyOnceWith(createStyle("stored"), initialLoadOpts);
+      expect(session.storedStyleError).toBeUndefined();
+    });
+
+    it.each(["{\"version\":8,\"id\":\"bro", "null", "{}"])("passes on the default style when %j is stored, and keeps what is stored", async (stored) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      memoryStore.set("maputnik:style:broken", stored);
+      memoryStore.set("maputnik:latest_style", "broken");
+      fetchMock.mockResolvedValue({ok: true, json: async () => createStyle("default")});
+      const onStyleChanged = vi.fn();
+
+      await session.open(onStyleChanged);
+
+      expect(onStyleChanged).toHaveBeenCalledExactlyOnceWith(createStyle("default"), initialLoadOpts);
+      expect(session.storedStyleError).toBeTruthy();
+      expect(memoryStore.get("maputnik:style:broken")).toBe(stored);
+
+      session.record(createStyle("edited"), editOpts);
+      expect(memoryStore.get("maputnik:style:broken")).toBe(stored);
     });
 
     it("saves edits made while the first style is loading, and keeps them when it arrives", async () => {
